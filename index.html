@@ -47,17 +47,14 @@
       color: #F8FAFC;
       overflow-x: hidden;
     }
-    /* Topographic Contour Lines (Exact Eka Wahyu pattern) */
+    /* Animated Topographic Contour Field (Backed by real-time #topo-field-canvas) */
     .topo-dark {
-      background-color: #030712;
-      background-image:
-        radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.14) 0%, transparent 50%),
-        url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 40 Q 40 10, 80 40 T 160 40 M0 80 Q 40 50, 80 80 T 160 80 M0 120 Q 40 90, 80 120 T 160 120 M20 0 Q 50 40, 20 80 T 20 160' stroke='rgba(255,255,255,0.045)' fill='none' stroke-width='1.1'/%3E%3C/svg%3E");
+      background-color: transparent;
+      background-image: radial-gradient(circle at 50% 18%, rgba(37, 99, 235, 0.13) 0%, transparent 52%);
     }
     .topo-light {
-      background-color: #F8FAFC;
-      background-image:
-        url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 40 Q 40 10, 80 40 T 160 40 M0 80 Q 40 50, 80 80 T 160 80 M0 120 Q 40 90, 80 120 T 160 120 M20 0 Q 50 40, 20 80 T 20 160' stroke='rgba(15,23,42,0.045)' fill='none' stroke-width='1.1'/%3E%3C/svg%3E");
+      background-color: transparent;
+      background-image: none;
     }
     /* Floating Pill Navbar Adaptive Themes (Dark <-> Light) */
     .nav-pill-dark {
@@ -112,18 +109,13 @@
     .polaroid-card {
       transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
     }
-    .polaroid-card:not(.scatter-card):hover {
+    .polaroid-card:hover:not(.scatter-card) {
       transform: rotate(0deg) translateY(-10px) scale(1.05) !important;
       z-index: 30;
       box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
     }
-    /* Scatter strip (Eka gallery): no hover at all, and no CSS transition
-       so the GSAP scroll-scrub drives the cards directly. */
-    #polaroid-strip .polaroid-card {
-      transition: none;
-    }
-    /* Strip visibility is plain CSS (not Tailwind lg: variants) so the
-       strip's measured height never depends on generated-utility timing. */
+    /* Eka scatter strip: GSAP drives the cards, so no CSS transition/hover */
+    #polaroid-strip .polaroid-card { transition: none; }
     #polaroid-strip .strip-field { display: none; }
     @media (min-width: 1024px) { #polaroid-strip .strip-field { display: block; } }
     #polaroid-strip-mobile { display: block; }
@@ -147,27 +139,87 @@
       cursor: none;
       touch-action: none;
     }
+    /* Editorial Project Gallery (Selected Projects) */
+    .editorial-project-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease;
+    }
+    .editorial-project-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 28px 60px -18px rgba(3, 7, 18, 0.32);
+    }
+    .editorial-project-card .editorial-card-img {
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s ease;
+    }
+    .editorial-project-card:hover .editorial-card-img {
+      transform: scale(1.06);
+    }
+    .editorial-project-card .editorial-card-overlay {
+      transition: opacity 0.5s ease, background 0.5s ease;
+    }
+    .editorial-project-card .editorial-explore-cue {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .editorial-project-card:hover .editorial-explore-cue,
+    .editorial-project-card:focus-visible .editorial-explore-cue {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .editorial-project-card .editorial-arrow {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease, color 0.3s ease;
+    }
+    .editorial-project-card:hover .editorial-arrow {
+      transform: translate(3px, -3px);
+      background-color: #2563EB;
+      color: #FFFFFF;
+      border-color: rgba(59, 130, 246, 0.9);
+    }
+    @keyframes caseStudyHighlight {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.18); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .case-study-focus-pulse {
+      border-radius: 1.75rem;
+      animation: caseStudyHighlight 1.6s ease-out;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- REAL-TIME ANIMATED TOPOGRAPHIC CONTOUR FIELD (Simplex Noise + Marching Squares + Mouse Influence + Auto Dark/Light) -->
+  <canvas id="topo-field-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
 
   <!-- Hidden Registry of Real Uploaded Proof Images & Videos (Inlined as Base64 on Build) -->
   <div class="hidden" aria-hidden="true">
     <img id="proof-img-tiktok-studio" src="assets/happyranch_tiktok_studio.jpg" alt="TikTok Studio 1.2M Views" />
     <img id="proof-img-tiktok-profile" src="assets/happyranch_tiktok_profile.jpg" alt="Happy Ranch TikTok Profile" />
+    <img id="proof-img-happyranch-fanpage" src="assets/happyranch_fanpage_post.jpg" alt="Happy Ranch Fanpage Poster & Album" />
+    <img id="proof-img-happyranch-hero" src="assets/happyranch_hero_bg.jpg" alt="Happy Ranch Cinematic Pine Forest & Horse" />
     <img id="proof-img-harmony-ads-before" src="assets/harmony_ads_before.jpg" alt="Harmony Ads Before Optimization" />
     <img id="proof-img-harmony-ads-after" src="assets/harmony_ads_after.jpg" alt="Harmony Ads After Optimization" />
     <img id="proof-img-harmony-plan" src="assets/harmony_content_plan.jpg" alt="Harmony Master Content Plan" />
     <img id="proof-img-harmony-posters" src="assets/harmony_posters.jpg" alt="Harmony Key Visuals & Posters" />
     <img id="proof-img-harmony-videos" src="assets/harmony_videos.jpg" alt="Harmony Video Production" />
     <img id="proof-img-harmony-fanpage" src="assets/harmony_fanpage.jpg" alt="Harmony School of Music Fanpage" />
-    <img id="proof-img-bcv-reels" src="assets/bcv_reels_29m.jpg" alt="Bò Cạp Vàng Reels" />
+    <img id="proof-img-harmony-hero" src="assets/harmony_hero_bg.jpg" alt="Harmony School of Music Classroom" />
     <img id="proof-img-bcv-post" src="assets/bcv_post_design.jpg" alt="Bò Cạp Vàng Key Visual Post" />
     <img id="proof-img-anviet-post" src="assets/anviet_post_design.jpg" alt="An Việt Retreat Key Visual Post" />
     <img id="proof-img-bcv-vidposter" src="assets/bcv_video_poster.jpg" alt="Bò Cạp Vàng Video Poster" />
+    <img id="proof-img-bcv-hero" src="assets/bcv_hero_bg.jpg" alt="Bò Cạp Vàng Eco-Tourism Wide Landscape" />
+    <img id="proof-img-bcv-teambuilding" src="assets/bcv_teambuilding_still.jpg" alt="Bò Cạp Vàng Team Building Aerial" />
     <img id="proof-img-anviet-vidposter" src="assets/anviet_video_poster.jpg" alt="An Việt Retreat Video Poster" />
+    <img id="proof-img-anviet-hero" src="assets/anviet_hero_bg.jpg" alt="An Việt Retreat Golden Sunset River & SUP" />
+    <img id="proof-img-anviet-relax" src="assets/anviet_glamping_relax.jpg" alt="An Việt Retreat Glamping Veranda Relaxation" />
+    <img id="proof-img-anviet-sunset" src="assets/anviet_sunset_pool.jpg" alt="An Việt Retreat Sunset Pool Atmosphere" />
     <img id="proof-img-natural-web" src="assets/natural_landscape_web.jpg" alt="Natural Landscape Website" />
     <img id="proof-img-natural-post" src="assets/natural_landscape_post.jpg" alt="Natural Landscape Fanpage Branding Post" />
+    <img id="proof-img-natural-web-clean" src="assets/natural_landscape_web_clean.jpg" alt="Natural Landscape Website Clean" />
+    <img id="proof-img-natural-hero" src="assets/natural_landscape_hero_bg.jpg" alt="Natural Landscape Real Courtyard Construction" />
+    <img id="proof-img-natural-ba" src="assets/natural_landscape_before_after.jpg" alt="Natural Landscape Before and After Transformation" />
     <video id="proof-vid-bcv" src="assets/bcv_teambuilding.mp4" preload="none"></video>
     <video id="proof-vid-anviet" src="assets/anviet_retreat.mp4" preload="none"></video>
   </div>
@@ -195,9 +247,9 @@
         </div>
 
         <button type="button" data-target="Home" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-blue-500 shadow transition-colors whitespace-nowrap" data-i18n="nav_home">Home</button>
-        <button type="button" data-target="about" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_about">01 • About</button>
-        <button type="button" data-target="experience" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_exp">03 • Experience</button>
-        <button type="button" data-target="portfolio" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_portfolio">04 • Portfolio</button>
+        <button type="button" data-target="about" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_about">About</button>
+        <button type="button" data-target="experience" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_exp">Experience</button>
+        <button type="button" data-target="portfolio" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_portfolio">Portfolio</button>
         <button type="button" data-target="contact" class="nav-item px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap" data-i18n="nav_contact">Contact</button>
       </div>
 
@@ -217,7 +269,7 @@
   <!-- ===================================================================== -->
   <!-- TOP HALF: DARK MODE (100% Authentic Eka Wahyu Hero + About + Folders) -->
   <!-- ===================================================================== -->
-  <div id="dark-zone" class="topo-dark relative">
+  <div id="dark-zone" class="topo-dark relative z-10">
 
     <!-- 1. AUTHENTIC EKA WAHYU STICKY PARALLAX HERO SECTION (`img10.svg`, `img20.svg`, `img30.svg`, `hutan.svg`) -->
     <section id="Home" class="parallax relative w-full h-[190svh] md:h-[225vh] bg-[#030712]">
@@ -247,9 +299,40 @@
             </p>
           </div>
 
-          <!-- Layer 4: Character Standing on Ground Ridge (`img30.svg`) -->
-          <div id="hero-layer-4" data-parallax-layer="4" class="absolute inset-0 w-full h-full will-change-transform z-[30]" style="transform-origin: center bottom;">
-            <img src="https://ekawahyu-portofolio.vercel.app/img30.svg" alt="Character standing on ground ridge" class="w-full h-full object-cover max-md:scale-[1.22] max-md:origin-[center_18%]" loading="eager" decoding="async" style="object-position: center 32%;" />
+          <!-- Layer 4: Custom Cutout of Thân Duy Tân Standing on Night Mountain Ridge -->
+          <div id="hero-layer-4" data-parallax-layer="4" class="absolute inset-0 w-full h-full will-change-transform z-[30] pointer-events-none flex flex-col justify-end items-center" style="transform-origin: center bottom;">
+            <!-- User Cutout Character Standing on the Peak Looking Up -->
+            <div class="relative z-20 flex flex-col items-center -mb-[7vh] sm:-mb-[8vh]">
+              <img src="assets/hero_character_tan.png" alt="Thân Duy Tân" class="h-[34vh] sm:h-[42vh] md:h-[46vh] max-w-[92vw] w-auto object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.92)] select-none" loading="eager" decoding="async" />
+              <!-- Ground Contact Shadow under Sneakers -->
+              <div class="w-28 sm:w-36 h-3.5 rounded-full bg-black/80 blur-md -mt-2.5"></div>
+            </div>
+            <!-- Layered Dark Night Mountain Ridge / Cliff SVG -->
+            <svg class="relative z-10 w-full h-[24vh] sm:h-[26vh] shrink-0" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="ridgeBackGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#14223B" />
+                  <stop offset="55%" stop-color="#09101E" />
+                  <stop offset="100%" stop-color="#030712" />
+                </linearGradient>
+                <linearGradient id="ridgeFrontGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0E172A" />
+                  <stop offset="40%" stop-color="#060B16" />
+                  <stop offset="100%" stop-color="#030712" />
+                </linearGradient>
+                <linearGradient id="moonRimGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(96,165,250,0)" />
+                  <stop offset="50%" stop-color="rgba(147,197,253,0.45)" />
+                  <stop offset="100%" stop-color="rgba(96,165,250,0)" />
+                </linearGradient>
+              </defs>
+              <!-- Back Rocky Slope -->
+              <path fill="url(#ridgeBackGrad)" d="M0,185 L180,145 L360,168 L540,118 L720,76 L900,115 L1080,162 L1260,138 L1440,175 L1440,280 L0,280 Z" />
+              <!-- Front Dark Cliff Platform Under Character -->
+              <path fill="url(#ridgeFrontGrad)" d="M0,225 L220,188 L470,152 L635,96 L720,82 L805,98 L975,155 L1220,192 L1440,218 L1440,280 L0,280 Z" />
+              <!-- Subtle Moonlight Crest Rim Highlight -->
+              <path fill="none" stroke="url(#moonRimGrad)" stroke-width="2.5" d="M470,152 L635,96 L720,82 L805,98 L975,155" />
+            </svg>
           </div>
 
           <!-- Layer 5: Forest Canopy Frame (`hutan.svg` zooms out to 3.8x and fades out on scroll) -->
@@ -272,23 +355,27 @@
     <!-- INFINITE TICKER MARQUEE (Nguyen Duc Phuc signature) -->
     <div class="border-y border-white/10 bg-navy-950/90 py-3.5 overflow-hidden relative z-20">
       <div class="animate-marquee items-center gap-8 text-xs sm:text-sm font-mono tracking-widest uppercase text-slate-300">
-        <span class="text-gold-300">✦ TIKTOK ORGANIC 1,2 TRIỆU VIEWS (@happyranchtrian)</span>
-        <span>✦ FACEBOOK ADS: 500K ➔ 91,4K Đ/TIN NHẮN (HARMONY MUSIC)</span>
-        <span class="text-blue-400">✦ AN VIỆT RETREAT GLAMPING &amp; MEDIA</span>
+        <span>✦ DIGITAL MARKETING TỔNG HỢP</span>
+        <span class="text-gold-300">✦ CONTENT STRATEGY &amp; COPYWRITING</span>
+        <span>✦ FACEBOOK ADS &amp; PERFORMANCE</span>
+        <span class="text-blue-400">✦ TIKTOK &amp; SHORT-FORM VIDEO</span>
         <span>✦ WEBSITE &amp; ON-PAGE SEO</span>
-        <span class="text-gold-300">✦ CANVA • CAPCUT • FLYCAM &amp; QUAY DỰNG THỰC ĐỊA</span>
-        <span class="text-gold-300">✦ TIKTOK ORGANIC 1,2 TRIỆU VIEWS (@happyranchtrian)</span>
-        <span>✦ FACEBOOK ADS: 500K ➔ 91,4K Đ/TIN NHẮN (HARMONY MUSIC)</span>
-        <span class="text-blue-400">✦ AN VIỆT RETREAT GLAMPING &amp; MEDIA</span>
+        <span class="text-gold-300">✦ CANVA • CAPCUT • QUAY DỰNG THỰC ĐỊA</span>
+        <span>✦ PHÂN TÍCH KHÁCH HÀNG &amp; CHATGPT</span>
+        <span>✦ DIGITAL MARKETING TỔNG HỢP</span>
+        <span class="text-gold-300">✦ CONTENT STRATEGY &amp; COPYWRITING</span>
+        <span>✦ FACEBOOK ADS &amp; PERFORMANCE</span>
+        <span class="text-blue-400">✦ TIKTOK &amp; SHORT-FORM VIDEO</span>
         <span>✦ WEBSITE &amp; ON-PAGE SEO</span>
-        <span class="text-gold-300">✦ CANVA • CAPCUT • FLYCAM &amp; QUAY DỰNG THỰC ĐỊA</span>
+        <span class="text-gold-300">✦ CANVA • CAPCUT • QUAY DỰNG THỰC ĐỊA</span>
+        <span>✦ PHÂN TÍCH KHÁCH HÀNG &amp; CHATGPT</span>
       </div>
     </div>
 
     <!-- 2. ABOUT ME SECTION (Exact Eka Wahyu 3-Column Layout + Liquid Blob Spider-Man Hover Reveal!) -->
     <section id="about" class="py-20 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto relative z-20">
       <div class="text-center mb-10">
-        <span class="text-xs font-mono uppercase tracking-widest text-gold-300">01 • ABOUT &amp; PROFILE</span>
+        <span class="text-xs font-mono uppercase tracking-widest text-gold-300">ABOUT &amp; PROFILE</span>
         <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-white mt-1" data-i18n="about_heading">Giới thiệu bản thân</h2>
       </div>
 
@@ -326,18 +413,18 @@
 
           <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
             <span id="portrait-mode-label" class="text-xs font-mono text-slate-400">13/12/2002 • Cử nhân Digital Marketing (VLU)</span>
-            <button type="button" id="toggle-spider-lock-btn" class="px-3 py-1 rounded-full text-[11px] font-mono bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-400/30 transition">
-              🕷️ Bật/Tắt Demo Tự Động
-            </button>
           </div>
           <div id="hero-email-pill" class="text-[11px] font-mono text-slate-500 mt-0.5">thanduytan78@gmail.com</div>
         </div>
 
         <!-- Right Column: Bio + <> View Projects Button (Exact Eka Wahyu layout) -->
         <div class="lg:col-span-4 space-y-5 text-center lg:text-left order-3">
-          <p id="hero-bio" class="text-slate-300 text-sm sm:text-base leading-relaxed">
-            Là Cử nhân ngành Digital Marketing tại Trường Đại học Văn Lang, tôi tập trung phát triển các chiến dịch truyền thông đa nền tảng không chỉ tối ưu về mặt chuyển đổi, dữ liệu mà còn mang lại trải nghiệm nội dung cuốn hút và tạo ra giá trị thực tế.
-          </p>
+          <div id="hero-bio" class="text-slate-300 text-sm sm:text-[15px] leading-relaxed space-y-3">
+            <p>I'm a Marketing graduate with a passion for content marketing, creative storytelling and visual communication.</p>
+            <p>I enjoy turning ideas into meaningful content, from developing creative concepts and shaping brand narratives to producing photo and video content.</p>
+            <p>With hands-on experience across different brands and industries, I approach every project with a balance of strategic thinking, creativity and practical execution.</p>
+            <p class="text-gold-300/95"><strong class="text-white font-semibold">My focus:</strong> Creating content that connects brands with people.</p>
+          </div>
           <div class="flex justify-center lg:justify-start">
             <button type="button" data-target="portfolio" class="nav-item arrow-btn px-6 py-3.5 rounded-2xl font-bold text-sm bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/35 transition inline-flex items-center gap-2">
               <span>&lt;&gt;</span>
@@ -356,10 +443,10 @@
           <div class="w-28 h-6 rounded-t-2xl bg-white/15 backdrop-blur-md border-t border-l border-r border-white/25 ml-2"></div>
           <div class="glass-dark rounded-b-3xl rounded-tr-3xl p-6 border border-white/20 shadow-2xl relative overflow-hidden">
             <div class="flex gap-2.5 mb-5 h-24 items-end px-1">
-              <!-- Real Thumbnail 1: Bò Cạp Vàng Reels -->
+              <!-- Real Thumbnail 1: Bò Cạp Vàng Key Visual -->
               <div class="folder-peek flex-1 h-22 rounded-xl overflow-hidden border border-white/30 shadow-lg relative">
-                <img src="assets/bcv_reels_29m.jpg" alt="Bò Cạp Vàng Reels" class="w-full h-20 object-cover object-left-top" />
-                <div class="absolute bottom-0 inset-x-0 bg-navy-950/85 px-2 py-0.5 text-[10px] font-mono text-gold-300 truncate">Reels Bò Cạp Vàng</div>
+                <img src="assets/bcv_post_design.jpg" alt="Bò Cạp Vàng Key Visual" class="w-full h-20 object-cover object-top" />
+                <div class="absolute bottom-0 inset-x-0 bg-navy-950/85 px-2 py-0.5 text-[10px] font-mono text-gold-300 truncate">Bò Cạp Vàng Media</div>
               </div>
               <!-- Real Thumbnail 2: TikTok Studio 1.2M Views -->
               <div class="folder-peek-2 flex-1 h-24 rounded-xl overflow-hidden border border-white/30 shadow-lg relative">
@@ -430,7 +517,7 @@
     <!-- SECTION 02 • CORE COMPETENCIES (6 Numbered Cards from Web 2) -->
     <section id="expertise" class="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto relative z-20">
       <div class="mb-10">
-        <div class="text-xs font-mono uppercase tracking-widest text-blue-400 mb-2">02 • CORE COMPETENCIES</div>
+        <div class="text-xs font-mono uppercase tracking-widest text-blue-400 mb-2">CORE COMPETENCIES</div>
         <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-white" data-i18n="sec02_title">
           Bộ kỹ năng Digital Marketing toàn diện từ chiến lược đến sản xuất.
         </h2>
@@ -438,11 +525,11 @@
       <div id="competencies-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- 3. PINNED GSAP ZOOM-MASK TRANSITION ("PORTOFOLIO" Dark -> Light Wipe!) -->
+    <!-- 3. PINNED GSAP ZOOM-MASK TRANSITION ("PORTFOLIO" Dark -> Light Wipe!) -->
     <section id="zoom-transition-section" class="relative h-[100vh] w-full overflow-hidden flex items-center justify-center bg-[#030712]">
       <div id="zoom-white-backdrop" class="pointer-events-none absolute inset-0 bg-[#F8FAFC] opacity-0"></div>
       <div id="zoom-word" class="relative z-10 font-display font-black text-[13vw] sm:text-[11vw] tracking-tighter uppercase text-white select-none leading-none whitespace-nowrap">
-        PORTOFOLIO
+        PORTFOLIO
       </div>
     </section>
   </div>
@@ -450,13 +537,13 @@
   <!-- ===================================================================== -->
   <!-- LOWER HALF: LIGHT MODE (Web 2 Executive Sections + Web 1 Tabs/Cards)  -->
   <!-- ===================================================================== -->
-  <div id="light-zone" class="topo-light text-slate-900 pb-24">
+  <div id="light-zone" class="topo-light relative z-10 text-slate-900 pb-24">
 
     <!-- SECTION 03 • PROFESSIONAL EXPERIENCE (6 Roles + Real Clickable Videos & Proof Screenshots!) -->
     <section id="experience" class="pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
       <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
         <div>
-          <div class="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 mb-2">03 • PROFESSIONAL EXPERIENCE</div>
+          <div class="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 mb-2">PROFESSIONAL EXPERIENCE</div>
           <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-navy-950" data-i18n="sec03_title">
             Lịch sử công tác &amp; kho minh chứng Video / Hình ảnh thực tế.
           </h2>
@@ -468,45 +555,53 @@
       <div id="experience-list" class="space-y-6"></div>
     </section>
 
-    <!-- SECTION 04 • TABBED PORTFOLIO + CAROUSEL < > + POLAROID GALLERY (Eka Wahyu Light Mode) -->
-    <section id="portfolio" class="py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <div class="text-center mb-8">
-        <div class="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 mb-2">04 • SELECTED WORK &amp; SHOWCASE</div>
-        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-navy-950" data-i18n="sec04_title">
-          Dự án Tiêu biểu, Video Thực Chiến &amp; Chứng chỉ
-        </h2>
-      </div>
+    <!-- SECTION 04 • SELECTED PROJECTS (Editorial Project Gallery — Minimal, Immersive & Visual-first) -->
+    <section id="portfolio" class="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+      <!-- Editorial Section Introduction -->
+      <div class="mb-12 sm:mb-14">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-slate-200/80">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2.5 text-[11px] font-mono font-bold uppercase tracking-[0.26em] text-blue-600 mb-3">
+              <span class="w-6 h-[2px] bg-blue-600 rounded-full"></span>
+              <span>CURATED ARCHIVE • 05 BRANDS</span>
+            </div>
+            <h2 class="font-display font-black text-4xl sm:text-5xl lg:text-[56px] tracking-tight text-navy-950 leading-[1.04]">
+              SELECTED PROJECTS<span class="text-blue-600">.</span>
+            </h2>
+            <p class="mt-3 font-display font-semibold text-base sm:text-lg text-slate-600 tracking-tight" data-i18n="sec04_subtitle">
+              A collection of brands, ideas and creative work.
+            </p>
+          </div>
+          <div class="max-w-md lg:text-right">
+            <p class="text-sm sm:text-[15px] text-slate-600 leading-relaxed" data-i18n="sec04_desc">
+              Một số dự án tiêu biểu trong hành trình Content Marketing &amp; Creative, nơi chiến lược, ý tưởng và khả năng triển khai được thể hiện qua những sản phẩm thực tế.
+            </p>
+          </div>
+        </div>
 
-      <!-- Segmented Pill Switcher (Eka Wahyu style: "<> Projects", "Certificates", "Awards") -->
-      <div class="flex justify-center mb-10">
-        <div class="inline-flex p-1.5 rounded-full bg-white border border-slate-200 shadow-md">
-          <button type="button" data-tab="projects" class="showcase-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-blue-500 text-white shadow transition">
-            &lt;&gt; Projects (6)
-          </button>
-          <button type="button" data-tab="certificates" class="showcase-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-navy-950 transition">
-            🏅 Certificates (4)
-          </button>
-          <button type="button" data-tab="awards" class="showcase-tab-btn px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-navy-950 transition">
-            🎬 Videos &amp; Polaroids (14)
-          </button>
+        <!-- Segmented Pill Switcher (Preserved for Certificates & Polaroids navigation) -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-6">
+          <div class="inline-flex p-1.5 rounded-full bg-white border border-slate-200 shadow-sm">
+            <button type="button" data-tab="projects" class="showcase-tab-btn px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-blue-500 text-white shadow transition">
+              &lt;&gt; Projects (5)
+            </button>
+            <button type="button" data-tab="certificates" class="showcase-tab-btn px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-navy-950 transition">
+              🏅 Certificates (4)
+            </button>
+            <button type="button" data-tab="awards" class="showcase-tab-btn px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-navy-950 transition">
+              🎬 Videos &amp; Polaroids (14)
+            </button>
+          </div>
+          <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span data-i18n="sec04_hint">Chọn dự án để đi thẳng tới Case Study chi tiết</span>
+          </div>
         </div>
       </div>
 
-      <!-- Projects Tab with Circular < > Carousel Controls (Exact Eka Wahyu style) -->
+      <!-- Editorial Asymmetric Project Gallery (5 Curated Projects) -->
       <div id="tab-panel-projects" class="relative">
-        <div class="flex items-center justify-between gap-3">
-          <button type="button" id="carousel-prev-btn" class="hidden md:flex w-11 h-11 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg items-center justify-center font-bold text-lg shrink-0 transition">
-            &lt;
-          </button>
-          <div id="projects-carousel-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1"></div>
-          <button type="button" id="carousel-next-btn" class="hidden md:flex w-11 h-11 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg items-center justify-center font-bold text-lg shrink-0 transition">
-            &gt;
-          </button>
-        </div>
-        <div class="flex justify-center gap-2 mt-5 md:hidden">
-          <button type="button" id="carousel-prev-mobile" class="px-4 py-2 rounded-full bg-blue-500 text-white text-xs font-bold">&lt; Trước</button>
-          <button type="button" id="carousel-next-mobile" class="px-4 py-2 rounded-full bg-blue-500 text-white text-xs font-bold">Sau &gt;</button>
-        </div>
+        <div id="projects-carousel-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-7"></div>
       </div>
 
       <!-- Certificates Tab -->
@@ -523,14 +618,14 @@
           <p class="text-xs text-slate-500 mt-1">Cuộn chậm để xem các tấm ảnh tản ra — mở tab Videos &amp; Polaroids để phát video hoặc xem ảnh lớn</p>
         </div>
         <div id="polaroid-strip" style="position:relative; left:50%; transform:translateX(-50%); width:min(1560px,94vw);"></div>
-        <div id="polaroid-strip-mobile" class="px-2"></div>
+        <div id="polaroid-strip-mobile"></div>
       </div>
     </section>
 
     <!-- SECTION 05 • EDUCATION & ACADEMIC FOUNDATION (Nguyen Duc Phuc Section 05) -->
     <section id="credentials" class="py-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
       <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm">
-        <div class="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 mb-2">05 • EDUCATION &amp; CREDENTIALS</div>
+        <div class="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 mb-2">EDUCATION &amp; CREDENTIALS</div>
         <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-950 mb-6" data-i18n="sec05_title">
           Đào tạo bài bản chuyên ngành Digital Marketing tại Trường Đại học Văn Lang.
         </h2>
@@ -661,7 +756,13 @@
         </div>
         <div>
           <label class="block text-xs font-mono text-slate-300 mb-1" for="cust-bio">Giới thiệu</label>
-          <textarea id="cust-bio" rows="3" class="w-full px-3.5 py-2 rounded-xl bg-navy-950 border border-white/15 text-sm text-white">Là Cử nhân ngành Digital Marketing tại Trường Đại học Văn Lang, tôi tập trung phát triển các chiến dịch truyền thông đa nền tảng không chỉ tối ưu về mặt chuyển đổi, dữ liệu mà còn mang lại trải nghiệm nội dung cuốn hút và tạo ra giá trị thực tế.</textarea>
+          <textarea id="cust-bio" rows="5" class="w-full px-3.5 py-2 rounded-xl bg-navy-950 border border-white/15 text-sm text-white">I'm a Marketing graduate with a passion for content marketing, creative storytelling and visual communication.
+
+I enjoy turning ideas into meaningful content, from developing creative concepts and shaping brand narratives to producing photo and video content.
+
+With hands-on experience across different brands and industries, I approach every project with a balance of strategic thinking, creativity and practical execution.
+
+My focus: Creating content that connects brands with people.</textarea>
         </div>
         <div class="pt-2 flex justify-end">
           <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">Lưu Thay Đổi</button>
@@ -685,9 +786,9 @@
       i18n: {
         vi: {
           nav_home: 'Home',
-          nav_about: '01 • About',
-          nav_exp: '03 • Experience',
-          nav_portfolio: '04 • Portfolio',
+          nav_about: 'About',
+          nav_exp: 'Experience',
+          nav_portfolio: 'Portfolio',
           nav_contact: 'Contact',
           nav_customize: 'Tùy chỉnh',
           about_heading: 'Giới thiệu bản thân',
@@ -697,7 +798,10 @@
           sec02_title: 'Bộ kỹ năng Digital Marketing toàn diện từ chiến lược đến sản xuất.',
           sec03_title: 'Lịch sử công tác & kho minh chứng Video / Hình ảnh thực tế.',
           sec03_hint: 'Nhấn vào bất kỳ thẻ Video hoặc Ảnh nào để phát video / phóng to toàn màn hình',
-          sec04_title: 'Dự án Tiêu biểu, Video Thực Chiến & Chứng chỉ',
+          sec04_title: 'SELECTED PROJECTS.',
+          sec04_subtitle: 'A collection of brands, ideas and creative work.',
+          sec04_desc: 'Một số dự án tiêu biểu trong hành trình Content Marketing & Creative, nơi chiến lược, ý tưởng và khả năng triển khai được thể hiện qua những sản phẩm thực tế.',
+          sec04_hint: 'Chọn dự án để đi thẳng tới Case Study chi tiết',
           sec05_title: 'Đào tạo bài bản chuyên ngành Digital Marketing tại Trường Đại học Văn Lang.',
           contact_heading: 'Liên Hệ Với Tôi',
           form_contact_title: 'Nhắn Tin',
@@ -707,9 +811,9 @@
         },
         en: {
           nav_home: 'Home',
-          nav_about: '01 • About',
-          nav_exp: '03 • Experience',
-          nav_portfolio: '04 • Portfolio',
+          nav_about: 'About',
+          nav_exp: 'Experience',
+          nav_portfolio: 'Portfolio',
           nav_contact: 'Contact',
           nav_customize: 'Customize',
           about_heading: 'About Me',
@@ -719,7 +823,10 @@
           sec02_title: 'A full-stack Digital Marketing toolkit from strategy to production.',
           sec03_title: 'Professional track record & verified video/photo proofs.',
           sec03_hint: 'Click any proof card to play video or inspect full-resolution evidence',
-          sec04_title: 'Selected Projects, Videos & Credentials',
+          sec04_title: 'SELECTED PROJECTS.',
+          sec04_subtitle: 'A collection of brands, ideas and creative work.',
+          sec04_desc: 'Selected projects across my Content Marketing & Creative journey, where strategy, ideas, and execution come together through real-world brand deliverables.',
+          sec04_hint: 'Click any project to jump directly to its full Case Study',
           sec05_title: 'Bachelor of Digital Marketing at Van Lang University (2020 – 2024).',
           contact_heading: 'Contact Me',
           form_contact_title: 'Send a Message',
@@ -729,6 +836,7 @@
         }
       },
       kpis: [
+        { value: '187,3K', labelVi: 'Đỉnh Lượt xem Video TikTok (@happyranchtrian)', labelEn: 'Top Organic TikTok Video Views', badge: '72,4% Đề xuất FYP' },
         { value: '1,2Tr+', labelVi: 'Tổng Lượt xem Video TikTok Organic (Happy Ranch)', labelEn: 'Total Organic TikTok Views (Happy Ranch)', badge: '+13.644% Tăng trưởng' },
         { value: '91,4K đ', labelVi: 'Chi phí/Tin nhắn Sau tối ưu Ads (Giảm từ 500K đ)', labelEn: 'Optimized Cost/Message (Down from 500K VND)', badge: '-44% đến -81% CPA' },
         { value: '6K → 10K+', labelVi: 'Tăng trưởng Fanpage (Trị An) & 4,3K (Harmony)', labelEn: 'Facebook Fanpage Follower Growth', badge: '+2.116 TikTok Follows' }
@@ -736,7 +844,7 @@
       competencies: [
         { num: '01', titleVi: 'Chiến lược Nội dung & Master Content Plan', titleEn: 'Content Strategy & Master Planning', descVi: 'Xây dựng bảng kế hoạch nội dung chi tiết, định hướng thông điệp riêng biệt cho từng thương hiệu (Bò Cạp Vàng, An Việt Retreat, Harmony Music).', descEn: 'Structured content calendars and brand-specific storytelling across eco-tourism, glamping, and education.', tags: ['Master Content Plan', 'Brand Positioning', 'Copywriting'] },
         { num: '02', titleVi: 'Quảng cáo Facebook Ads & Tối ưu Chuyển đổi', titleEn: 'Facebook Ads & Conversion Optimization', descVi: 'Tối ưu chi phí mỗi cuộc trò chuyện tin nhắn từ 163.755đ–500.000đ xuống chỉ còn 91.499đ–92.797đ (giảm 40%–81% CPA) và tăng 20–30% CR.', descEn: 'Reduced cost per messaging conversation from 163K–500K VND down to 91.4K VND (-40% to -81% CPA).', tags: ['Facebook Ads', '91,4K đ/Mess', '-40% CPA'] },
-        { num: '03', titleVi: 'Sản xuất Video Viral (Reels & TikTok 1,2Tr Views)', titleEn: 'Viral Short-Form Video (Reels & TikTok)', descVi: 'Sản xuất chuỗi thước phim Reels Bò Cạp Vàng và xây kênh TikTok @happyranchtrian đạt 1,2 Triệu views Organic.', descEn: 'Produced Facebook Reels for Bo Cap Vang and grew TikTok @happyranchtrian to 1.2M organic views.', tags: ['1,2Tr Views TikTok', 'Viral Hooks'] },
+        { num: '03', titleVi: 'Xây dựng Kênh TikTok Organic & Video Ngắn (1,2Tr+ Views)', titleEn: 'TikTok Organic Growth & Short-Form Video', descVi: 'Xây dựng kênh TikTok @happyranchtrian từ 0 đạt 1,2 Triệu views Organic, 2.116 followers và sản xuất video thực địa cho Bò Cạp Vàng, An Việt Retreat.', descEn: 'Grew TikTok @happyranchtrian to 1.2M organic views & 2,116 followers and produced on-site videos for Bo Cap Vang & An Viet Retreat.', tags: ['1,2Tr Views TikTok', '187,3K Top Clip', 'Video Thực Địa'] },
         { num: '04', titleVi: 'Quay dựng Thực địa, Flycam & Thiết kế (Canva, CapCut)', titleEn: 'On-Site Filming, Drone & Visual Design', descVi: 'Trực tiếp ghi hình tại khu du lịch, dựng TVC Team Building, Ốc đảo Glamping An Việt Retreat và thiết kế bộ Key Visual bài đăng Fanpage.', descEn: 'On-location filming, drone shots, Reels editing, and multi-card Key Visual design via Canva & CapCut.', tags: ['Canva', 'CapCut', 'On-Site Media'] },
         { num: '05', titleVi: 'Phát triển Nội dung Website & Tối ưu SEO', titleEn: 'Website Content & On-Page SEO', descVi: 'Xây dựng và quản trị nội dung website, tối ưu hóa công cụ tìm kiếm (SEO) nâng cao nhận diện thương hiệu.', descEn: 'Website content management & SEO optimization.', tags: ['Website Content', 'On-Page SEO', 'UX Content'] },
         { num: '06', titleVi: 'Phân tích Khách hàng, ChatGPT & Làm việc nhóm', titleEn: 'Customer Insight, AI & Teamwork', descVi: 'Phân tích nhu cầu thị trường, tư vấn khách hàng trực tiếp và ứng dụng ChatGPT tăng tốc sản xuất.', descEn: 'Market analysis, direct sales consultation, ChatGPT & teamwork.', tags: ['Customer Insight', 'ChatGPT', 'Teamwork'] }
@@ -755,12 +863,10 @@
           ],
           bulletsVi: [
             'Sáng tạo và triển khai nội dung truyền thông hình ảnh, thước phim (Reels/TikTok) trên mạng xã hội cho cả 2 thương hiệu Khu Du Lịch Sinh Thái Bò Cạp Vàng và An Việt Retreat.',
-            'Sản xuất chuỗi thước phim (Facebook Reels) trên trang Bò Cạp Vàng: "Tết này đi đâu vừa gần vừa rẻ - 10 trải nghiệm nhất định phải thử", "Top 10 trải nghiệm" và video Team Building.',
             'Trực tiếp đến địa điểm quay dựng các video thực tế: Video Team Building & Công viên nước phao nổi Bò Cạp Vàng và Video hành trình "Ốc đảo xanh An Việt Retreat — Glamping • Retreat • Coaching" (chèo SUP đón bình minh, chạy xe ATV xuyên rừng, lều máy lạnh, BBQ & lửa trại).',
             'Thiết kế bộ Key Visual bài đăng Fanpage riêng biệt cho từng định vị thương hiệu: "Một ngày ở Bò Cạp Vàng có gì chơi?" (năng động, dã ngoại gia đình & công ty) và "Kỳ nghỉ thảnh thơi: Gác lại âu lo – Về An Việt" (infographic gói Glamping tinh tế, chữa lành).'
           ],
           bulletsEn: [
-            'Produced Facebook Reels for Bo Cap Vang Eco-Tourism.',
             'Directed, filmed, and edited on-site promotional videos for both Bo Cap Vang (Team Building & Floating Water Park) and An Viet Retreat (Glamping, SUP sunrise, ATV off-road, BBQ & campfire).',
             'Designed tailored Facebook multi-photo Key Visual layouts matching each brand’s distinct positioning.'
           ],
@@ -780,14 +886,6 @@
               imgId: 'proof-img-anviet-vidposter',
               videoId: 'proof-vid-anviet',
               extUrl: 'https://www.facebook.com/AnVietRetreat'
-            },
-            {
-              label: '📸 Dàn Thước Phim (Reels) Bò Cạp Vàng',
-              metric: 'Video Reels • Trò chơi dưới nước • Team Building',
-              detail: 'Ảnh chụp màn hình trang Thước phim (Reels) của Khu Du Lịch Sinh Thái Bò Cạp Vàng giới thiệu trò chơi dưới nước, kéo co, gà nướng thố đất và team building.',
-              imgId: 'proof-img-bcv-reels',
-              videoId: '',
-              extUrl: 'https://www.facebook.com/KhuDuLichDaNgoaiSinhThaiBoCapVang'
             },
             {
               label: '📸 Thiết Kế Bài Đăng & Key Visual — Fanpage KDL Bò Cạp Vàng',
@@ -819,12 +917,14 @@
             'Xây dựng và phát triển kênh TikTok @happyranchtrian từ đầu đạt 2.116 Followers và 21,8K Lượt thích hoàn toàn bằng phương pháp Organic (0đ quảng cáo).',
             'Đạt tổng cộng 1,2 Triệu lượt xem video (+13.644%), 16,8K lượt xem hồ sơ, 8,3K lượt chia sẻ và 1,5K bình luận trên TikTok Studio (giai đoạn 19/05 – 17/09).',
             'Sản xuất loạt video ghim đạt 187,3K views, 162,7K views ("Lạc vào xứ sở Thần Tiên") và 134,7K views, với 72,4% lưu lượng đến từ xu hướng Đề xuất (FYP) và 13,1% từ Tìm kiếm.',
+            'Xây dựng Fanpage & Sản xuất nội dung: Lên ý tưởng, viết caption, kịch bản, thiết kế poster/album, quay chụp trực tiếp tại địa điểm và dựng video cơ bản.',
             'Trực tiếp lên ý tưởng, ghi hình và dựng video giới thiệu nông trại ngựa, cảnh sắc thiên nhiên thúc đẩy khách hàng đến trải nghiệm thực tế.'
           ],
           bulletsEn: [
             'Built TikTok @happyranchtrian from scratch to 2,116 followers & 21.8K likes (100% organic, zero ad spend).',
             'Generated 1.2M total video views (+13,644%), 16.8K profile views, 8.3K shares, and 1.5K comments in TikTok Studio.',
-            'Produced pinned viral videos hitting 187.3K, 162.7K, and 134.7K views with 72.4% For You Page (FYP) traffic.'
+            'Produced pinned viral videos hitting 187.3K, 162.7K, and 134.7K views with 72.4% For You Page (FYP) traffic.',
+            'Built Facebook Fanpage & Content Production: Ideation, caption & script writing, poster/album design, on-location photo/video shooting, and basic video editing.'
           ],
           proofs: [
             {
@@ -839,6 +939,13 @@
               metric: '2.116 Followers • 21,8K Thích • 3 Video Ghim: 187,3K | 162,7K | 134,7K Views',
               detail: 'Giao diện thực tế kênh TikTok Happy Ranch Trị An (@happyranchtrian): Đạt 2.116 Followers và 21,8K Lượt thích hoàn toàn tự nhiên, nổi bật với 3 video ghim đạt 187,3K, 162,7K và 134,7K lượt xem.',
               imgId: 'proof-img-tiktok-profile',
+              videoId: ''
+            },
+            {
+              label: 'Xây Dựng Fanpage & Thiết Kế Poster/Album HAPPY RANCH TRỊ AN',
+              metric: 'Chiến dịch 30/4: "Lễ Nay CƯỠI NGỰA Ở HAPPY RANCH" • Quay chụp & Thiết kế Album',
+              detail: 'Xây dựng Fanpage HAPPY RANCH TRỊ AN và sản xuất nội dung trọn gói: lên ý tưởng, viết caption, kịch bản, thiết kế poster/album ảnh cưỡi ngựa giữa rừng thông, quay chụp trực tiếp tại địa điểm và dựng video cơ bản.',
+              imgId: 'proof-img-happyranch-fanpage',
               videoId: ''
             }
           ]
@@ -950,25 +1057,6 @@
         },
         {
           num: '05',
-          company: 'CÔNG TY CỔ PHẦN MEGAS',
-          roleVi: 'Sale & Content',
-          roleEn: 'Sales & Content',
-          period: 'T5/2024 – T12/2024',
-          location: 'TP. Hồ Chí Minh',
-          links: [],
-          bulletsVi: [
-            'Đăng bài, tạo content tìm kiếm khách hàng trên các hội nhóm.',
-            'Tư vấn, hỗ trợ khách hàng đi xem phòng thực tế.'
-          ],
-          bulletsEn: [
-            'Created social group content to generate leads and guided direct room viewings.'
-          ],
-          proofs: [
-            { label: 'Social Seeding & Tư vấn Trực tiếp', metric: 'Hội nhóm & Chốt khách', detail: 'Kết hợp viết content thu hút và tư vấn trực tiếp nhu cầu khách hàng.', imgId: '', videoId: '' }
-          ]
-        },
-        {
-          num: '06',
           company: 'CÔNG TY DU LỊCH TRỊ AN ADVENTURE',
           roleVi: 'Content Marketing',
           roleEn: 'Content Marketing',
@@ -992,76 +1080,70 @@
       projects: [
         {
           id: 'p1',
-          title: 'KDL Bò Cạp Vàng — Chuỗi Reels & Video Thực Địa',
-          category: 'Facebook Reels & Video • Bò Cạp Vàng',
-          summaryVi: 'Sản xuất chuỗi Reels; trực tiếp quay dựng TVC Team Building và thiết kế bài đăng "Một ngày ở Bò Cạp Vàng có gì chơi?".',
-          summaryEn: 'Produced Facebook Reels, filmed team-building videos, and designed multi-photo posts.',
-          tags: ['Video Team Building', 'Key Visual'],
-          metrics: 'Reels & Video Thực Địa',
-          imgId: 'proof-img-bcv-reels',
-          videoId: 'proof-vid-bcv'
+          num: '01',
+          title: 'HAPPY RANCH',
+          category: 'Tourism · Organic Content · Brand Awareness',
+          imgId: 'proof-img-happyranch-hero',
+          caseStudyId: 'happy-ranch-case-study',
+          featured: true,
+          spanClass: 'md:col-span-2 lg:col-span-12',
+          heightClass: 'aspect-[4/3] sm:aspect-[16/10] lg:aspect-[21/9] lg:min-h-[430px]',
+          imgPosition: 'object-center'
         },
         {
           id: 'p2',
-          title: 'An Việt Retreat — Video Ốc Đảo Xanh Glamping & Thiết Kế Page',
-          category: 'Glamping & Retreat • An Việt Retreat',
-          summaryVi: 'Trực tiếp quay dựng video hành trình trải nghiệm Glamping, chèo SUP bình minh, chạy xe ATV, lửa trại và thiết kế ấn phẩm "Gác lại âu lo – Về An Việt".',
-          summaryEn: 'Filmed and edited the An Viet Retreat Glamping journey video and designed editorial multi-photo social layouts.',
-          tags: ['Video Glamping', 'Infographic Layout', 'Chèo SUP & ATV', 'Retreat'],
-          metrics: 'Video & Key Visual',
-          imgId: 'proof-img-anviet-post',
-          videoId: 'proof-vid-anviet'
+          num: '02',
+          title: 'BÒ CẠP VÀNG',
+          category: 'Tourism · Creative Content · Media Production',
+          imgId: 'proof-img-bcv-hero',
+          caseStudyId: 'bo-cap-vang-case-study',
+          featured: false,
+          spanClass: 'md:col-span-1 lg:col-span-7',
+          heightClass: 'aspect-[4/3] lg:aspect-auto lg:h-[380px]',
+          imgPosition: 'object-center'
         },
         {
           id: 'p3',
-          title: 'Happy Ranch Trị An — 1,2 Triệu Views TikTok Organic',
-          category: 'TikTok Growth • @happyranchtrian',
-          summaryVi: 'Xây kênh từ 0 đạt 1,2 Triệu lượt xem (+13.644%), 2.116 followers, 21,8K thích, 8,3K chia sẻ với loạt video ghim 187,3K, 162,7K và 134,7K views.',
-          summaryEn: 'Built @happyranchtrian from scratch to 1.2M total views, 2,116 followers & 8.3K shares (100% organic).',
-          tags: ['1,2Tr Views', '187,3K Top Video', '72,4% FYP', '2.116 Follows'],
-          metrics: '1,2 Triệu Views',
-          imgId: 'proof-img-tiktok-studio',
-          videoId: ''
+          num: '03',
+          title: 'AN VIỆT RETREAT',
+          category: 'Hospitality · Brand Storytelling',
+          imgId: 'proof-img-anviet-hero',
+          caseStudyId: 'an-viet-retreat-case-study',
+          featured: false,
+          spanClass: 'md:col-span-1 lg:col-span-5',
+          heightClass: 'aspect-[4/3] lg:aspect-auto lg:h-[380px]',
+          imgPosition: 'object-center'
         },
         {
           id: 'p4',
-          title: 'Harmony Music — Tối ưu Facebook Ads (500K ➔ 91,4K đ/Mess)',
-          category: 'Facebook Ads Optimization',
-          summaryVi: 'Tối ưu chiến dịch tin nhắn cho các lớp Piano, Guitar, Violin giúp kéo giảm chi phí từ 163.755đ–500.000đ xuống chỉ còn 91.499đ/cuộc trò chuyện.',
-          summaryEn: 'Slashed Facebook Messaging Ads CPA from 163K–500K VND down to 91,499 VND per conversation.',
-          tags: ['Facebook Ads', '91.499đ/Mess', '-44% to -81% CPA', '20-30% CR'],
-          metrics: '91,4K đ / Mess',
-          imgId: 'proof-img-harmony-ads-after',
-          videoId: ''
+          num: '04',
+          title: 'HARMONY – SCHOOL OF MUSIC',
+          category: 'Education · Content Marketing · Advertising',
+          imgId: 'proof-img-harmony-hero',
+          caseStudyId: 'harmony-case-study',
+          featured: false,
+          spanClass: 'md:col-span-1 lg:col-span-5',
+          heightClass: 'aspect-[4/3] lg:aspect-auto lg:h-[380px]',
+          imgPosition: 'object-center'
         },
         {
           id: 'p5',
-          title: 'Harmony Music — Master Content Plan & Key Visual Tuyển Sinh',
-          category: 'Content Strategy & Design',
-          summaryVi: 'Lập bảng kế hoạch nội dung đa định dạng, thiết kế bộ Key Visual tuyển sinh và sản xuất chuỗi video concert giảng viên & học viên trên Fanpage 4,3K follows.',
-          summaryEn: 'Master content planning, recruitment poster design, and concert video production for Harmony - School of Music.',
-          tags: ['Content Plan', 'Key Visuals', 'Video 2,1K Views', 'Fanpage 4,3K'],
-          metrics: 'Full-Stack Content',
-          imgId: 'proof-img-harmony-posters',
-          videoId: ''
-        },
-        {
-          id: 'p6',
-          title: 'Natural Landscape — Định Hướng Hình Ảnh Thương Hiệu & Build Website',
-          category: 'Brand Identity & Website • @sanvuonhcm',
-          summaryVi: 'Định hướng hình ảnh chuyên nghiệp trên Fanpage (@sanvuonhcm) với layout Before/After công trình thực tế, kết hợp thiết kế & xây dựng Website và tối ưu Facebook Ads.',
-          summaryEn: 'Built professional brand visuals on Fanpage (@sanvuonhcm), designed the official website, and optimized Facebook Ads.',
-          tags: ['Brand Identity', 'Build Website', 'Before/After Layout', 'Facebook Ads'],
-          metrics: 'Web & Brand Visuals',
-          imgId: 'proof-img-natural-post',
-          videoId: ''
+          num: '05',
+          title: 'NATURAL LANDSCAPE',
+          category: 'Landscape · Digital Marketing · Website Design',
+          imgId: 'proof-img-natural-hero',
+          caseStudyId: 'natural-landscape-case-study',
+          featured: false,
+          spanClass: 'md:col-span-1 lg:col-span-7',
+          heightClass: 'aspect-[4/3] lg:aspect-auto lg:h-[380px]',
+          imgPosition: 'object-center'
         }
       ],
       certificates: [
         { num: '01', title: 'Cử nhân Digital Marketing (Xếp loại: Khá)', issuer: 'Trường Đại học Văn Lang', date: '2020 – 2024', code: 'VLU-DIGIMKT-2024' },
         { num: '02', title: 'The Fundamentals of Digital Marketing', issuer: 'Chứng chỉ Chuyên môn Digital Marketing', date: 'Đã hoàn thành', code: 'FDM-VERIFIED' },
         { num: '03', title: 'Thực chiến Facebook Ads & Tối ưu Chuyển đổi (91,4K đ/Mess)', issuer: 'Harmony Music & Cảnh Quan Tự Nhiên', date: '2025 – 2026', code: 'META-ADS-ROI' },
-        { num: '04', title: 'Sản xuất Video Ngắn (Reels & TikTok 1,2Tr Views)', issuer: 'Bò Cạp Vàng, An Việt Retreat & Happy Ranch', date: '2023 – 2026', code: 'CREATOR-PRO' }
+        { num: '04', title: 'Sản xuất Video Ngắn (TikTok 1,2Tr+ Views) & Key Visual Đa Thương Hiệu', issuer: 'Happy Ranch, Bò Cạp Vàng & An Việt Retreat', date: '2023 – 2026', code: 'CREATOR-PRO' }
       ],
       polaroids: [
         {
@@ -1081,15 +1163,6 @@
           imgId: 'proof-img-anviet-vidposter',
           videoId: 'proof-vid-anviet',
           detail: 'Nhấn Play để xem trực tiếp video hành trình khám phá Ốc đảo xanh An Việt Retreat: lều Glamping, chèo SUP bình minh, chạy xe ATV, BBQ & lửa trại.'
-        },
-        {
-          title: 'Chuỗi Reels Bò Cạp Vàng',
-          org: 'KDL Bò Cạp Vàng',
-          rotate: '-rotate-1',
-          icon: '🔥',
-          imgId: 'proof-img-bcv-reels',
-          videoId: '',
-          detail: 'Chuỗi thước phim (Reels) và video thực địa sản xuất cho KDL Sinh Thái Bò Cạp Vàng.'
         },
         {
           title: 'Thiết Kế Bài Đăng: "Một Ngày Ở Bò Cạp Vàng Có Gì Chơi?"',
@@ -1146,6 +1219,15 @@
           detail: 'Giao diện kênh TikTok Happy Ranch Trị An (@happyranchtrian) với 2.116 Followers, 21,8K Thích và 3 video ghim đạt 187,3K, 162,7K và 134,7K lượt xem.'
         },
         {
+          title: 'Fanpage HAPPY RANCH TRỊ AN: Thiết Kế Poster/Album & Quay Chụp Tại Địa Điểm',
+          org: 'Happy Ranch Trị An',
+          rotate: 'rotate-2',
+          icon: '🐴',
+          imgId: 'proof-img-happyranch-fanpage',
+          videoId: '',
+          detail: 'Xây dựng Fanpage HAPPY RANCH TRỊ AN: Lên ý tưởng, viết caption, kịch bản, thiết kế poster/album ("Lễ Nay CƯỠI NGỰA Ở HAPPY RANCH"), quay chụp trực tiếp tại địa điểm và dựng video cơ bản.'
+        },
+        {
           title: 'Facebook Ads TRƯỚC Tối Ưu: 500.000đ – 318.705đ / Tin nhắn',
           org: 'Harmony School of Music',
           rotate: 'rotate-2',
@@ -1196,7 +1278,7 @@
         { school: 'CHỨNG CHỈ & BỘ KỸ NĂNG CHUYÊN MÔN', degree: 'The Fundamentals of Digital Marketing', period: '2020 – 2026', highlights: 'Thành thạo Lập kế hoạch & sáng tạo nội dung, Viết content xu hướng, Phân tích nhu cầu khách hàng, Canva, CapCut, ChatGPT và Làm việc nhóm.' }
       ],
       comments: [
-        { name: 'KDL Bò Cạp Vàng & An Việt Retreat', role: 'Ban Truyền Thông', text: 'Chuỗi Reels và ấn phẩm Tân thực hiện cho Bò Cạp Vàng cùng video Glamping cho An Việt Retreat có góc máy thực địa rất cuốn hút, đúng chất riêng của từng thương hiệu!', time: 'Đã xác thực Video & Ảnh' },
+        { name: 'KDL Bò Cạp Vàng & An Việt Retreat', role: 'Ban Truyền Thông', text: 'Video Team Building & Công viên nước cho Bò Cạp Vàng cùng video Glamping và bộ thiết kế bài đăng cho An Việt Retreat có góc máy thực địa rất cuốn hút, đúng chất riêng của từng thương hiệu!', time: 'Đã xác thực Video & Ảnh' },
         { name: 'Harmony – School of Music', role: 'Ban Quản Lý', text: 'Tân tối ưu chiến dịch Facebook Ads cực kỳ rõ nét: kéo chi phí tin nhắn từ 163K–500K xuống chỉ còn ~91K đ/tin nhắn, đồng thời phụ trách trọn gói từ Content Plan, thiết kế Poster đến quay dựng Concert!', time: 'Đã xác thực 6 ảnh' },
         { name: 'Happy Ranch Trị An', role: '@happyranchtrian', text: 'Từ con số 0 lên 1,2 Triệu lượt xem video, 2.116 followers và 8,3K lượt chia sẻ hoàn toàn bằng nội dung Organic, nhiều clip đạt 187,3K và 162,7K views!', time: 'Đã xác thực 2 ảnh' },
         { name: 'Cảnh Quan Tự Nhiên & Trị An Adventure', role: 'Đối tác Dự án', text: 'Chủ động từ khâu quay dựng tại công trình/khu du lịch đến quản lý Fanpage 10K+ follows, làm website SEO và tối ưu chỉ số quảng cáo.', time: 'Từ CV' }
@@ -1234,9 +1316,790 @@
       `).join('');
     }
 
+    function renderHappyRanchCaseStudy(exp, isVi) {
+      const heroBg = getMediaSrc('proof-img-happyranch-hero') || getMediaSrc('proof-img-happyranch-fanpage');
+      const studioImg = getMediaSrc('proof-img-tiktok-studio');
+      const profileImg = getMediaSrc('proof-img-tiktok-profile');
+      const fanpageImg = getMediaSrc('proof-img-happyranch-fanpage');
+      const pStudio = exp.proofs[0];
+      const pProfile = exp.proofs[1];
+      const pFanpage = exp.proofs[2];
+
+      return `
+        <article id="happy-ranch-case-study" class="space-y-4">
+          <!-- FRAME 01: PROJECT INTRODUCTION -->
+          <div class="group relative rounded-3xl overflow-hidden bg-navy-950 border border-slate-800/80 shadow-xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <img src="${heroBg}" alt="Happy Ranch Tri An" class="absolute inset-0 w-full h-full object-cover object-center opacity-70 group-hover:scale-105 transition-transform duration-1000 ease-out" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712] via-[#030712]/60 to-[#030712]/25"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/80 via-[#030712]/30 to-transparent"></div>
+
+            <!-- Top Minimal Editorial Label -->
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-gold-300">
+                02 • CASE STUDY — FRAME 01
+              </span>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-slate-300/90">
+                @happyranchtrian
+              </span>
+            </div>
+
+            <!-- Editorial Title, Subtitle & Compact Metadata -->
+            <div class="relative z-10 mt-16 sm:mt-24 space-y-6">
+              <div>
+                <h3 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white uppercase leading-[0.98]">
+                  HAPPY RANCH
+                </h3>
+                <p class="mt-3 text-base sm:text-xl text-slate-200 font-light tracking-wide max-w-xl">
+                  ${isVi ? 'Building Brand Awareness Through Organic Content — Xây dựng nhận diện thương hiệu bằng nội dung Organic.' : 'Building Brand Awareness Through Organic Content.'}
+                </p>
+              </div>
+
+              <div class="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 max-w-2xl">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">My Role</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Freelance Content Creator</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Platform</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">TikTok &amp; Facebook</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Duration</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">T4/2026 – T8/2026 (3M Sprint)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FRAME 02: STRATEGY & IMPACT -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-8">
+            <!-- Top Row: Verified Impact Stats + Compact Strategy Summary -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end pb-6 border-b border-slate-100">
+              <div class="lg:col-span-7 flex flex-wrap sm:flex-nowrap items-baseline gap-8 sm:gap-12">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1">FRAME 02 • ORGANIC GROWTH</div>
+                  <div class="font-display font-black text-4xl sm:text-5xl text-navy-950 tracking-tight">2,000+</div>
+                  <div class="text-xs sm:text-sm text-slate-600 mt-1">
+                    ${isVi ? 'Followers trong 3 tháng (2.116 thực tế • 0đ Ads)' : 'Followers gained in 3 months (2,116 verified • 0 Ad Spend)'}
+                  </div>
+                </div>
+                <div class="hidden sm:block w-px h-14 bg-slate-200 self-center"></div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-gold-400 mb-1">VIRAL REACH • 1.2M TOTAL</div>
+                  <div class="font-display font-black text-4xl sm:text-5xl text-navy-950 tracking-tight">100K+</div>
+                  <div class="text-xs sm:text-sm text-slate-600 mt-1">
+                    ${isVi ? 'Nhiều video vượt 100K+ views (187,3K • 162,7K • 134,7K)' : 'Multiple videos reaching 100K+ views (187.3K • 162.7K • 134.7K)'}
+                  </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5">
+                <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-1.5">Content Strategy</div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  ${isVi
+                    ? 'Tái định vị hình ảnh nông trại ngựa trẻ trung, gần gũi thiên nhiên qua các thước phim thực địa và hook bắt trend — đạt 72,4% lượt xem tự nhiên từ trang Đề xuất (FYP).'
+                    : 'Repositioned the ranch around youthful nature & horse-riding storytelling—pairing raw on-site visuals with trend-led hooks to drive 72.4% organic For You Page discovery.'}
+                </p>
+              </div>
+            </div>
+
+            <!-- Visual-First Showcase of 3 Authentic Project Assets -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <button type="button" data-proof-title="${pStudio.label}" data-proof-metric="${pStudio.metric}" data-proof-detail="${pStudio.detail}" data-proof-img="${pStudio.imgId}" data-proof-video="" class="proof-trigger-btn md:col-span-5 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${studioImg}" alt="${pStudio.label}" class="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-gold-300">TikTok Studio • 1.2M Views</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">+13,644% Organic Reach • 72.4% FYP ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="${pProfile.label}" data-proof-metric="${pProfile.metric}" data-proof-detail="${pProfile.detail}" data-proof-img="${pProfile.imgId}" data-proof-video="" class="proof-trigger-btn md:col-span-3 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${profileImg}" alt="${pProfile.label}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-300">2,116 Followers</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">187.3K • 162.7K • 134.7K ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="${pFanpage.label}" data-proof-metric="${pFanpage.metric}" data-proof-detail="${pFanpage.detail}" data-proof-img="${pFanpage.imgId}" data-proof-video="" class="proof-trigger-btn md:col-span-4 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${fanpageImg}" alt="${pFanpage.label}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-blue-300">Facebook Campaign</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">On-Site Shooting &amp; Album Design ↗</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Minimal Linear Workflow Strip -->
+            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">Workflow</span>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm font-semibold text-navy-950">
+                <span>Concept</span>
+                <span class="text-blue-500">→</span>
+                <span>Script</span>
+                <span class="text-blue-500">→</span>
+                <span>Shooting</span>
+                <span class="text-blue-500">→</span>
+                <span>Editing</span>
+                <span class="text-blue-500">→</span>
+                <span>Publishing</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBoCapVangCaseStudy(exp, isVi) {
+      const heroBg = getMediaSrc('proof-img-bcv-hero') || getMediaSrc('proof-img-bcv-vidposter');
+      const vidPoster = getMediaSrc('proof-img-bcv-vidposter');
+      const teamImg = getMediaSrc('proof-img-bcv-teambuilding');
+      const postImg = getMediaSrc('proof-img-bcv-post');
+      const pVideo = exp.proofs[0];
+      const pPost = exp.proofs[2] || exp.proofs[1];
+
+      return `
+        <article id="bo-cap-vang-case-study" class="space-y-4">
+          <!-- FRAME 01: PROJECT INTRODUCTION -->
+          <div class="group relative rounded-3xl overflow-hidden bg-navy-950 border border-slate-800/80 shadow-xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <img src="${heroBg}" alt="Khu Du Lịch Sinh Thái Bò Cạp Vàng" class="absolute inset-0 w-full h-full object-cover object-center opacity-70 group-hover:scale-105 transition-transform duration-1000 ease-out" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712] via-[#030712]/65 to-[#030712]/25"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/85 via-[#030712]/35 to-transparent"></div>
+
+            <!-- Top Minimal Editorial Label -->
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-gold-300">
+                CASE STUDY 02 — FRAME 01
+              </span>
+              <a href="https://www.facebook.com/KhuDuLichDaNgoaiSinhThaiBoCapVang" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] uppercase tracking-widest text-slate-300/90 hover:text-white transition">
+                KDL Sinh Thái Bò Cạp Vàng ↗
+              </a>
+            </div>
+
+            <!-- Editorial Title, Subtitle & Compact Metadata -->
+            <div class="relative z-10 mt-16 sm:mt-24 space-y-6">
+              <div>
+                <h3 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white uppercase leading-[0.98]">
+                  BÒ CẠP VÀNG
+                </h3>
+                <p class="mt-3 text-base sm:text-xl text-gold-300/95 font-medium tracking-wide max-w-2xl">
+                  Creating Experiences Through Social Media Content
+                </p>
+                <p class="mt-2 text-xs sm:text-sm text-slate-200/90 font-light leading-relaxed max-w-2xl">
+                  Phát triển nội dung truyền thông cho khu du lịch sinh thái, khai thác những trải nghiệm thực tế để truyền tải tinh thần vui chơi, kết nối và khám phá thiên nhiên.
+                </p>
+              </div>
+
+              <div class="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 max-w-3xl">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">My Role</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Freelance Content Marketing &amp; Media Production</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Platform</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Facebook</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Scope</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Content Strategy, Creative Concept, On-site Production</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FRAME 02: CREATIVE & EXECUTION -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-8">
+            <!-- Top Row: Editorial Heading + 4 Compact Creative Pillars -->
+            <div class="space-y-6 pb-6 border-b border-slate-100">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1.5">FRAME 02 · CREATIVE &amp; EXECUTION</div>
+                <h4 class="font-display font-black text-3xl sm:text-4xl lg:text-[42px] text-navy-950 tracking-tight uppercase leading-[1.04]">
+                  FROM EXPERIENCE TO CONTENT
+                </h4>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-1">
+                <div class="border-l-2 border-blue-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CONTENT DIRECTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Phát triển góc nhìn nội dung theo từng trải nghiệm và nhóm khách hàng.
+                  </p>
+                </div>
+                <div class="border-l-2 border-gold-400/90 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CREATIVE CONCEPT</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Xây dựng ý tưởng, thông điệp và cách kể chuyện phù hợp với tinh thần thương hiệu.
+                  </p>
+                </div>
+                <div class="border-l-2 border-emerald-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">MEDIA PRODUCTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Trực tiếp đến địa điểm quay phim, chụp ảnh và ghi lại các hoạt động thực tế.
+                  </p>
+                </div>
+                <div class="border-l-2 border-slate-800/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CONTENT EXECUTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Biên tập hình ảnh, video, viết caption và triển khai nội dung trên Facebook.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual-First Showcase of 3 Authentic Bò Cạp Vàng Assets -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <button type="button" data-proof-title="${pVideo.label}" data-proof-metric="On-site Video Production • Bò Cạp Vàng" data-proof-detail="${pVideo.detail}" data-proof-img="proof-img-bcv-vidposter" data-proof-video="proof-vid-bcv" class="proof-trigger-btn md:col-span-5 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${vidPoster}" alt="Bò Cạp Vàng Water Park & Team Building Video" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-between">
+                  <div class="self-end w-9 h-9 rounded-full bg-white/90 text-navy-950 flex items-center justify-center shadow-lg text-xs group-hover:scale-110 transition">▶</div>
+                  <div>
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-gold-300">On-site Media Production</span>
+                    <span class="block font-display font-bold text-sm text-white mt-0.5">Team Building &amp; Water Park Video ▶</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="Hoạt Động Team Building Thực Tế — Bò Cạp Vàng" data-proof-metric="On-site Aerial Shooting • KDL Bò Cạp Vàng" data-proof-detail="Ghi hình trực tiếp không khí kết nối, các trò chơi tập thể ngoài trời của các đoàn khách doanh nghiệp và nhóm bạn tại khu du lịch sinh thái Bò Cạp Vàng." data-proof-img="proof-img-bcv-teambuilding" data-proof-video="" class="proof-trigger-btn md:col-span-3 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${teamImg}" alt="Team Building Bò Cạp Vàng" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-300">Team Building</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Aerial On-site Capture ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="${pPost.label}" data-proof-metric="Facebook Multi-Photo Album • Bò Cạp Vàng" data-proof-detail="${pPost.detail}" data-proof-img="proof-img-bcv-post" data-proof-video="" class="proof-trigger-btn md:col-span-4 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${postImg}" alt="Một ngày ở Bò Cạp Vàng có gì chơi" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-blue-300">Facebook Content Execution</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">“Một ngày ở Bò Cạp Vàng có gì chơi?” ↗</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Minimal Linear Workflow Strip -->
+            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">Workflow</span>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm font-semibold text-navy-950">
+                <span>Research</span>
+                <span class="text-blue-500">→</span>
+                <span>Concept</span>
+                <span class="text-blue-500">→</span>
+                <span>On-site Shooting</span>
+                <span class="text-blue-500">→</span>
+                <span>Editing</span>
+                <span class="text-blue-500">→</span>
+                <span>Publishing</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAnVietRetreatCaseStudy(exp, isVi) {
+      const heroBg = getMediaSrc('proof-img-anviet-hero') || getMediaSrc('proof-img-anviet-vidposter');
+      const relaxImg = getMediaSrc('proof-img-anviet-relax') || getMediaSrc('proof-img-anviet-vidposter');
+      const sunsetImg = getMediaSrc('proof-img-anviet-sunset') || getMediaSrc('proof-img-anviet-vidposter');
+      const postImg = getMediaSrc('proof-img-anviet-post');
+      const pVideo = exp.proofs[1] || exp.proofs[0];
+      const pPost = exp.proofs[3] || exp.proofs[exp.proofs.length - 1];
+
+      return `
+        <article id="an-viet-retreat-case-study" class="space-y-4">
+          <!-- FRAME 01: PROJECT INTRODUCTION -->
+          <div class="group relative rounded-3xl overflow-hidden bg-navy-950 border border-slate-800/80 shadow-xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <img src="${heroBg}" alt="An Việt Retreat — Nature &amp; Sunset River" class="absolute inset-0 w-full h-full object-cover object-center opacity-75 group-hover:scale-105 transition-transform duration-1000 ease-out" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712] via-[#030712]/60 to-[#030712]/25"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/80 via-[#030712]/35 to-transparent"></div>
+
+            <!-- Top Minimal Editorial Label -->
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-gold-300">
+                CASE STUDY 03 — FRAME 01
+              </span>
+              <a href="https://www.facebook.com/AnVietRetreat" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] uppercase tracking-widest text-slate-300/90 hover:text-white transition">
+                An Việt Retreat ↗
+              </a>
+            </div>
+
+            <!-- Editorial Title, Subtitle & Compact Metadata -->
+            <div class="relative z-10 mt-16 sm:mt-24 space-y-6">
+              <div>
+                <h3 class="font-display font-black text-4xl sm:text-6xl lg:text-7xl tracking-tight text-white uppercase leading-[0.98]">
+                  AN VIỆT RETREAT
+                </h3>
+                <p class="mt-3 text-base sm:text-xl text-gold-300/95 font-medium tracking-wide max-w-2xl">
+                  Creating Stories Around Nature &amp; Retreat Experiences
+                </p>
+                <p class="mt-2 text-xs sm:text-sm text-slate-200/90 font-light leading-relaxed max-w-2xl">
+                  Phát triển nội dung truyền thông cho không gian lưu trú nghỉ dưỡng, khai thác những khoảnh khắc thư giãn, trải nghiệm thiên nhiên và cảm giác bình yên trong mỗi chuyến đi.
+                </p>
+              </div>
+
+              <div class="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 max-w-3xl">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">My Role</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Freelance Content Marketing &amp; Media Production</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Platform</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Facebook</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Scope</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Content Direction, Creative Storytelling, Photography &amp; Videography, Social Media Content</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FRAME 02: CONTENT & STORYTELLING -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-8">
+            <!-- Top Row: Editorial Heading + 4 Core Capabilities -->
+            <div class="space-y-6 pb-6 border-b border-slate-100">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1.5">FRAME 02 · CONTENT &amp; STORYTELLING</div>
+                <h4 class="font-display font-black text-3xl sm:text-4xl lg:text-[42px] text-navy-950 tracking-tight uppercase leading-[1.04]">
+                  TURNING MOMENTS INTO STORIES
+                </h4>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-1">
+                <div class="border-l-2 border-emerald-600/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CONTENT DIRECTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Định hướng nội dung xoay quanh nghỉ dưỡng và trải nghiệm thiên nhiên.
+                  </p>
+                </div>
+                <div class="border-l-2 border-gold-400/90 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CREATIVE STORYTELLING</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Xây dựng câu chuyện gần gũi, truyền tải cảm xúc và tinh thần thương hiệu.
+                  </p>
+                </div>
+                <div class="border-l-2 border-blue-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">MEDIA PRODUCTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Trực tiếp quay chụp không gian lưu trú, cảnh quan và hoạt động trải nghiệm.
+                  </p>
+                </div>
+                <div class="border-l-2 border-slate-800/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">SOCIAL MEDIA EXECUTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Thiết kế hình ảnh, viết caption, biên tập Reels và triển khai nội dung trên Facebook.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual-First Showcase of 3 Authentic An Việt Retreat Assets -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <button type="button" data-proof-title="${pVideo.label}" data-proof-metric="Retreat Video Storytelling • An Việt Retreat" data-proof-detail="${pVideo.detail}" data-proof-img="proof-img-anviet-relax" data-proof-video="proof-vid-anviet" class="proof-trigger-btn md:col-span-5 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${relaxImg}" alt="Khoảnh khắc thư giãn Glamping An Việt Retreat" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-between">
+                  <div class="self-end w-9 h-9 rounded-full bg-white/90 text-navy-950 flex items-center justify-center shadow-lg text-xs group-hover:scale-110 transition">▶</div>
+                  <div>
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-gold-300">Media Production • Glamping</span>
+                    <span class="block font-display font-bold text-sm text-white mt-0.5">Ốc Đảo Xanh An Việt Retreat Film ▶</span>
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="Không Gian Hoàng Hôn &amp; Thư Giãn — An Việt Retreat" data-proof-metric="Sunset Atmosphere • An Việt Retreat" data-proof-detail="Ghi lại khung cảnh hoàng hôn ấm áp bên hồ bơi giữa không gian xanh mát, truyền tải cảm giác bình yên và thư thái tại An Việt Retreat." data-proof-img="proof-img-anviet-sunset" data-proof-video="" class="proof-trigger-btn md:col-span-3 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${sunsetImg}" alt="Hoàng hôn bên hồ bơi An Việt Retreat" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-amber-300">Sunset Atmosphere</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Golden Hour Retreat ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="${pPost.label}" data-proof-metric="Facebook Editorial Post • An Việt Retreat" data-proof-detail="${pPost.detail}" data-proof-img="proof-img-anviet-post" data-proof-video="" class="proof-trigger-btn md:col-span-4 group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-72 text-left border border-slate-200">
+                <img src="${postImg}" alt="Kỳ nghỉ thảnh thơi — Gác lại âu lo về An Việt" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/15 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-300">Social Media Execution</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">“Gác lại âu lo – Về An Việt” ↗</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Minimal Linear Workflow Strip -->
+            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">Workflow</span>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm font-semibold text-navy-950">
+                <span>Research</span>
+                <span class="text-blue-500">→</span>
+                <span>Concept</span>
+                <span class="text-blue-500">→</span>
+                <span>Shooting</span>
+                <span class="text-blue-500">→</span>
+                <span>Editing</span>
+                <span class="text-blue-500">→</span>
+                <span>Publishing</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderHarmonyCaseStudy(exp, isVi) {
+      const heroBg = getMediaSrc('proof-img-harmony-hero') || getMediaSrc('proof-img-harmony-posters');
+      const postersImg = getMediaSrc('proof-img-harmony-posters');
+      const videosImg = getMediaSrc('proof-img-harmony-videos');
+      const planImg = getMediaSrc('proof-img-harmony-plan');
+      const adsImg = getMediaSrc('proof-img-harmony-ads-after');
+
+      return `
+        <article id="harmony-case-study" class="space-y-4">
+          <!-- FRAME 01: PROJECT INTRODUCTION -->
+          <div class="group relative rounded-3xl overflow-hidden bg-navy-950 border border-slate-800/80 shadow-xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <img src="${heroBg}" alt="Harmony – School of Music Classroom" class="absolute inset-0 w-full h-full object-cover object-center opacity-70 group-hover:scale-105 transition-transform duration-1000 ease-out" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712] via-[#030712]/65 to-[#030712]/25"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/85 via-[#030712]/40 to-transparent"></div>
+
+            <!-- Top Minimal Editorial Label -->
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-gold-300">
+                CASE STUDY 04 — FRAME 01
+              </span>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-slate-300/90">
+                Education Marketing
+              </span>
+            </div>
+
+            <!-- Editorial Title, Subtitle & Compact Metadata -->
+            <div class="relative z-10 mt-16 sm:mt-24 space-y-6">
+              <div>
+                <h3 class="font-display font-black text-3xl sm:text-5xl lg:text-6xl tracking-tight text-white uppercase leading-[1.02]">
+                  HARMONY – SCHOOL OF MUSIC
+                </h3>
+                <p class="mt-3 text-base sm:text-xl text-gold-300/95 font-medium tracking-wide max-w-2xl">
+                  Creative Communication for Education Marketing
+                </p>
+                <p class="mt-2 text-xs sm:text-sm text-slate-200/90 font-light leading-relaxed max-w-2xl">
+                  Triển khai nội dung và hoạt động truyền thông cho thương hiệu giáo dục âm nhạc, kết hợp hình ảnh lớp học thực tế, nội dung fanpage và quảng cáo nhằm tăng cường nhận diện và hỗ trợ hoạt động tuyển sinh.
+                </p>
+              </div>
+
+              <div class="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 max-w-3xl">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">My Role</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Marketing – Content &amp; Communications</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Platform</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Facebook · Website</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Scope</div>
+                  <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Content Marketing · Visual Design · Media Production · Ads Optimization</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FRAME 02: CONTENT & ADVERTISING -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-8">
+            <!-- Top Row: Editorial Heading + 4 Core Capabilities -->
+            <div class="space-y-6 pb-6 border-b border-slate-100">
+              <div>
+                <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1.5">FRAME 02 · CONTENT &amp; ADVERTISING</div>
+                <h4 class="font-display font-black text-3xl sm:text-4xl lg:text-[42px] text-navy-950 tracking-tight uppercase leading-[1.04]">
+                  CONNECTING CONTENT WITH ENROLLMENT
+                </h4>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-1">
+                <div class="border-l-2 border-blue-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CONTENT CREATION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Lên ý tưởng, viết nội dung và triển khai bài đăng trên fanpage.
+                  </p>
+                </div>
+                <div class="border-l-2 border-gold-400/90 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">VISUAL DESIGN</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Thiết kế hình ảnh truyền thông phù hợp với định hướng thương hiệu.
+                  </p>
+                </div>
+                <div class="border-l-2 border-emerald-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">MEDIA PRODUCTION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Trực tiếp chụp ảnh, quay video hoạt động lớp học và sản xuất tư liệu truyền thông.
+                  </p>
+                </div>
+                <div class="border-l-2 border-slate-800/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">ADVERTISING &amp; WEBSITE</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Theo dõi, tối ưu quảng cáo và cập nhật hình ảnh, nội dung trên website.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual-First Showcase of 4 Authentic Harmony Deliverables -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <button type="button" data-proof-title="Thiết Kế Hình Ảnh Truyền Thông — Harmony – School of Music" data-proof-metric="Visual Design · Facebook Fanpage" data-proof-detail="Bộ ấn phẩm truyền thông tuyển sinh được thiết kế đồng bộ nhận diện thương hiệu, kết hợp hình ảnh lớp học thực tế và thông điệp rõ ràng cho từng chương trình đào tạo." data-proof-img="proof-img-harmony-posters" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-64 text-left border border-slate-200">
+                <img src="${postersImg}" alt="Visual Design Harmony School of Music" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-gold-300">Visual Design</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Thiết Kế Bài Đăng Tuyển Sinh ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="Sản Xuất Hình Ảnh &amp; Video Lớp Học — Harmony – School of Music" data-proof-metric="Media Production · Classroom &amp; Concert" data-proof-detail="Trực tiếp quay dựng chuỗi video hoạt động giảng dạy, lớp học và trình diễn âm nhạc thực tế làm tư liệu truyền thông trên fanpage." data-proof-img="proof-img-harmony-videos" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-64 text-left border border-slate-200">
+                <img src="${videosImg}" alt="Media Production Harmony School of Music" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-300">Media Production</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Quay Dựng Video Lớp Học ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="Lập Kế Hoạch &amp; Triển Khai Nội Dung — Harmony – School of Music" data-proof-metric="Content Creation · Fanpage Planning" data-proof-detail="Xây dựng kế hoạch nội dung định kỳ trên fanpage gồm các tuyến bài câu chuyện học viên, thông tin lớp học, sự kiện và bài đăng hỗ trợ quảng cáo." data-proof-img="proof-img-harmony-plan" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-64 text-left border border-slate-200">
+                <img src="${planImg}" alt="Content Planning Harmony School of Music" class="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-blue-300">Content Creation</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Kế Hoạch Nội Dung Fanpage ↗</span>
+                </div>
+              </button>
+
+              <button type="button" data-proof-title="Triển Khai &amp; Theo Dõi Quảng Cáo — Harmony – School of Music" data-proof-metric="Advertising &amp; Website Support" data-proof-detail="Theo dõi, tối ưu các chiến dịch quảng cáo Facebook theo từng nhóm khóa học và đồng bộ nội dung truyền thông trên fanpage cùng website." data-proof-img="proof-img-harmony-ads-after" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-60 sm:h-64 text-left border border-slate-200">
+                <img src="${adsImg}" alt="Advertising Optimization Harmony School of Music" class="w-full h-full object-cover object-left-top group-hover:scale-105 transition-transform duration-700" />
+                <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-amber-300">Advertising &amp; Website</span>
+                  <span class="font-display font-bold text-sm text-white mt-0.5">Tối Ưu Quảng Cáo &amp; Fanpage ↗</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Minimal Linear Workflow Strip -->
+            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">Workflow</span>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm font-semibold text-navy-950">
+                <span>Content Planning</span>
+                <span class="text-blue-500">→</span>
+                <span>Design &amp; Production</span>
+                <span class="text-blue-500">→</span>
+                <span>Publishing</span>
+                <span class="text-blue-500">→</span>
+                <span>Ads Optimization</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderNaturalLandscapeCaseStudy(exp, isVi) {
+      const heroBg = getMediaSrc('proof-img-natural-hero') || getMediaSrc('proof-img-natural-post');
+      const webCleanImg = getMediaSrc('proof-img-natural-web-clean') || getMediaSrc('proof-img-natural-web');
+      const postImg = getMediaSrc('proof-img-natural-post');
+      const baImg = getMediaSrc('proof-img-natural-ba') || getMediaSrc('proof-img-natural-post');
+
+      return `
+        <article id="natural-landscape-case-study" class="space-y-4">
+          <!-- FRAME 01: PROJECT INTRODUCTION -->
+          <div class="group relative rounded-3xl overflow-hidden bg-navy-950 border border-slate-800/80 shadow-xl min-h-[380px] sm:min-h-[440px] flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <img src="${heroBg}" alt="Natural Landscape Real Project" class="absolute inset-0 w-full h-full object-cover object-center opacity-75 group-hover:scale-105 transition-transform duration-1000 ease-out" />
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712] via-[#030712]/65 to-[#030712]/25"></div>
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#030712]/90 via-[#030712]/45 to-transparent"></div>
+
+            <!-- Top Minimal Editorial Label -->
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <span class="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-gold-300">
+                CASE STUDY 05 — FRAME 01
+              </span>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-slate-300/90">
+                Digital Marketing &amp; Creative
+              </span>
+            </div>
+
+            <!-- Editorial Title, Subtitle, Metadata + Subtle Real Website Inset on Desktop -->
+            <div class="relative z-10 mt-14 sm:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+              <div class="lg:col-span-8 space-y-6">
+                <div>
+                  <h3 class="font-display font-black text-3xl sm:text-5xl lg:text-6xl tracking-tight text-white uppercase leading-[1.02]">
+                    NATURAL LANDSCAPE
+                  </h3>
+                  <p class="mt-3 text-base sm:text-xl text-gold-300/95 font-medium tracking-wide max-w-2xl">
+                    Digital Marketing &amp; Creative
+                  </p>
+                  <p class="mt-2 text-xs sm:text-sm text-slate-200/90 font-light leading-relaxed max-w-2xl">
+                    Triển khai hoạt động marketing và truyền thông đa nền tảng cho thương hiệu thiết kế, thi công cảnh quan. Kết hợp nội dung sáng tạo, thiết kế website và quảng cáo nhằm xây dựng hình ảnh thương hiệu trên môi trường số.
+                  </p>
+                </div>
+
+                <div class="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8">
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">My Role</div>
+                    <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Freelance Digital Marketing &amp; Creative</div>
+                  </div>
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Platform</div>
+                    <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Facebook · Website</div>
+                  </div>
+                  <div>
+                    <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Scope</div>
+                    <div class="text-xs sm:text-sm font-semibold text-white mt-0.5">Content Marketing · Website Design · Ads Management · Visual Design</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subtle Real Website Preview Thumbnail on Desktop -->
+              <div class="hidden lg:block lg:col-span-4">
+                <button type="button" data-proof-title="Website Thương Hiệu — Natural Landscape" data-proof-metric="Website Design · naturalandscape.wixsite.com/home" data-proof-detail="Giao diện website chính thức được thiết kế và hoàn thiện cho thương hiệu Natural Landscape với phong cách tối giản, tự nhiên và tinh tế." data-proof-img="proof-img-natural-web" data-proof-video="" class="proof-trigger-btn w-full text-left rounded-2xl overflow-hidden bg-navy-900/90 border border-white/20 shadow-2xl hover:border-gold-300/60 transition group/web">
+                  <div class="px-3 py-1.5 bg-slate-900/95 border-b border-white/10 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-rose-400/80"></span>
+                      <span class="w-2 h-2 rounded-full bg-amber-400/80"></span>
+                      <span class="w-2 h-2 rounded-full bg-emerald-400/80"></span>
+                    </div>
+                    <span class="font-mono text-[9px] text-slate-400 truncate max-w-[160px]">naturalandscape.wixsite.com</span>
+                  </div>
+                  <div class="aspect-[16/9] overflow-hidden bg-slate-950">
+                    <img src="${webCleanImg}" alt="Natural Landscape Website Preview" class="w-full h-full object-cover object-top group-hover/web:scale-105 transition-transform duration-700" />
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- FRAME 02: DIGITAL MARKETING & EXECUTION -->
+          <div class="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-8">
+            <!-- Top Row: Editorial Heading + 4 Core Capabilities -->
+            <div class="space-y-6 pb-6 border-b border-slate-100">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-600 mb-1.5">FRAME 02 · DIGITAL MARKETING &amp; EXECUTION</div>
+                  <h4 class="font-display font-black text-3xl sm:text-4xl lg:text-[42px] text-navy-950 tracking-tight uppercase leading-[1.04]">
+                    BUILDING A CONNECTED DIGITAL PRESENCE
+                  </h4>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <a href="https://naturalandscape.wixsite.com/home" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 transition">
+                    <span>🌿 Website ↗</span>
+                  </a>
+                  <a href="https://www.facebook.com/sanvuonhcm" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 transition">
+                    <span>📘 Fanpage ↗</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-1">
+                <div class="border-l-2 border-blue-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">CONTENT MARKETING</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Lên ý tưởng, viết nội dung và triển khai truyền thông trên Facebook.
+                  </p>
+                </div>
+                <div class="border-l-2 border-emerald-500/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">WEBSITE DESIGN</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Thiết kế, xây dựng và hoàn thiện giao diện website.
+                  </p>
+                </div>
+                <div class="border-l-2 border-gold-400/90 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">ADVERTISING</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Thiết lập, theo dõi và tối ưu chiến dịch quảng cáo.
+                  </p>
+                </div>
+                <div class="border-l-2 border-slate-800/80 pl-3.5">
+                  <div class="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-navy-950">VISUAL COMMUNICATION</div>
+                  <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed mt-1">
+                    Thiết kế hình ảnh, xây dựng nội dung trực quan cho thương hiệu.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual-First Hierarchical Layout: Laptop Website Mockup (Left) + Real Facebook Post & Visual Design (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <!-- Left (7 cols): Authentic Website inside Sleek Laptop/Desktop Frame -->
+              <div class="lg:col-span-7 flex flex-col justify-between rounded-2xl bg-slate-950 p-4 sm:p-5 border border-slate-800 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-emerald-300">Website Design · Desktop Showcase</span>
+                  <span class="font-mono text-[10px] text-slate-400">naturalandscape.wixsite.com/home</span>
+                </div>
+
+                <!-- Laptop Screen Bezel Wrapping the Real Website Screenshot -->
+                <button type="button" data-proof-title="Thiết Kế &amp; Hoàn Thiện Website — Natural Landscape" data-proof-metric="Website Design · Real Live Product" data-proof-detail="Trực tiếp lên ý tưởng bố cục, bảng màu xanh trầm tự nhiên, cấu trúc trang (Trang chủ, Về chúng tôi, Dịch vụ, Dự án, Tin tức, Liên hệ) và hoàn thiện giao diện website cho Natural Landscape." data-proof-img="proof-img-natural-web" data-proof-video="" class="proof-trigger-btn group/laptop w-full text-left flex-1 flex flex-col justify-center">
+                  <div class="rounded-t-xl overflow-hidden border-[6px] border-slate-800 bg-slate-900 shadow-2xl">
+                    <!-- Minimal Browser Chrome -->
+                    <div class="px-3 py-1.5 bg-slate-800 flex items-center gap-2 border-b border-slate-700">
+                      <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                      </div>
+                      <div class="flex-1 mx-2 px-2.5 py-0.5 rounded bg-slate-900/90 font-mono text-[10px] text-slate-300 truncate">
+                        https://naturalandscape.wixsite.com/home
+                      </div>
+                    </div>
+                    <!-- Real Website Screenshot -->
+                    <div class="relative overflow-hidden bg-white">
+                      <img src="${webCleanImg}" alt="Natural Landscape Real Website" class="w-full h-auto object-cover object-top group-hover/laptop:scale-[1.03] transition-transform duration-700" />
+                    </div>
+                  </div>
+                  <!-- Sleek Laptop Base Hinge -->
+                  <div class="mx-auto w-[96%] h-2.5 bg-gradient-to-b from-slate-700 to-slate-800 rounded-b-xl border-t border-slate-600/60"></div>
+                  <div class="mt-3 flex items-center justify-between text-xs text-slate-300">
+                    <span class="font-display font-semibold text-white">Giao Diện Website Natural Landscape</span>
+                    <span class="font-mono text-[11px] text-emerald-300 group-hover/laptop:translate-x-0.5 transition-transform">Xem toàn màn hình ↗</span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Right (5 cols): Real Facebook Post + Visual Communication Before/After -->
+              <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+                <!-- Real Facebook Post -->
+                <button type="button" data-proof-title="Nội Dung &amp; Thiết Kế Bài Đăng Facebook — Natural Landscape" data-proof-metric="Content Marketing · Facebook Fanpage" data-proof-detail="Bài đăng truyền thông công trình thực tế trên Fanpage Natural Landscape kết hợp câu chuyện thương hiệu và bộ ảnh thi công mảng xanh nhà phố tại Long Thành." data-proof-img="proof-img-natural-post" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-56 sm:h-60 lg:h-[220px] text-left border border-slate-200">
+                  <img src="${postImg}" alt="Natural Landscape Facebook Post" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-blue-300">Content Marketing · Facebook</span>
+                    <span class="font-display font-bold text-sm text-white mt-0.5">Bài Đăng Truyền Thông Công Trình ↗</span>
+                  </div>
+                </button>
+
+                <!-- Real Visual Communication: Before / After Project Showcase -->
+                <button type="button" data-proof-title="Truyền Thông Trực Quan Before &amp; After — Natural Landscape" data-proof-metric="Visual Communication &amp; Ads Creative" data-proof-detail="Thiết kế hình ảnh đối chiếu Trước &amp; Sau thi công (Before/After) giúp khách hàng cảm nhận trực quan giá trị giải pháp cảnh quan và hỗ trợ triển khai quảng cáo Facebook." data-proof-img="proof-img-natural-ba" data-proof-video="" class="proof-trigger-btn group relative rounded-2xl overflow-hidden bg-slate-950 h-56 sm:h-60 lg:h-[196px] text-left border border-slate-200">
+                  <img src="${baImg}" alt="Natural Landscape Before and After Visual Design" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent p-4 flex flex-col justify-end">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-gold-300">Visual Communication · Ads Creative</span>
+                    <span class="font-display font-bold text-sm text-white mt-0.5">Thiết Kế Đối Chiếu Before / After ↗</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Minimal Linear Workflow Strip -->
+            <div class="pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">Workflow</span>
+              <div class="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-xs sm:text-sm font-semibold text-navy-950">
+                <span>Planning</span>
+                <span class="text-blue-500">→</span>
+                <span>Creative &amp; Design</span>
+                <span class="text-blue-500">→</span>
+                <span>Website Development</span>
+                <span class="text-blue-500">→</span>
+                <span>Ads Optimization</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
     function renderExperience() {
       const isVi = portfolioData.currentLang === 'vi';
-      document.getElementById('experience-list').innerHTML = portfolioData.experiences.map(exp => `
+      const bcvExp = portfolioData.experiences[0];
+      const naturalExp = portfolioData.experiences.find(e => e.num === '03');
+      document.getElementById('experience-list').innerHTML = portfolioData.experiences.map(exp => {
+        if (exp.num === '01') return renderBoCapVangCaseStudy(exp, isVi);
+        if (exp.num === '02') return renderHappyRanchCaseStudy(exp, isVi) + renderAnVietRetreatCaseStudy(bcvExp, isVi);
+        if (exp.num === '03') return '';
+        if (exp.num === '04') return renderHarmonyCaseStudy(exp, isVi) + (naturalExp ? renderNaturalLandscapeCaseStudy(naturalExp, isVi) : '');
+        return `
         <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm hover:shadow-md transition">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <div class="flex items-center gap-3">
@@ -1298,53 +2161,69 @@
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function renderProjectsCarousel() {
       const isVi = portfolioData.currentLang === 'vi';
-      const total = portfolioData.projects.length;
-      const visible = [];
-      for (let i = 0; i < 3; i++) {
-        visible.push(portfolioData.projects[(portfolioData.carouselStart + i) % total]);
-      }
-      document.getElementById('projects-carousel-grid').innerHTML = visible.map(p => {
+      const grid = document.getElementById('projects-carousel-grid');
+      if (!grid) return;
+
+      grid.innerHTML = portfolioData.projects.map(p => {
         const imgSrc = p.imgId ? getMediaSrc(p.imgId) : '';
-        const hasVid = Boolean(p.videoId);
+        const ctaLabel = isVi ? 'Xem Case Study' : 'Explore Case Study';
+        const titleSize = p.featured
+          ? 'text-2xl sm:text-4xl lg:text-[42px]'
+          : 'text-xl sm:text-2xl lg:text-[26px]';
+        const padClass = p.featured
+          ? 'p-6 sm:p-8 lg:p-10'
+          : 'p-5 sm:p-7';
+
         return `
-          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-lg hover:shadow-xl transition flex flex-col justify-between">
-            <div>
-              ${imgSrc ? `
-                <div class="h-44 rounded-2xl overflow-hidden mb-4 border border-slate-200 relative group">
-                  <img src="${imgSrc}" alt="${p.title}" class="w-full h-full object-cover object-left-top group-hover:scale-105 transition duration-500" />
-                  <div class="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/30 to-transparent p-4 flex flex-col justify-between text-white">
-                    <div class="flex items-center justify-between text-[11px] font-mono gap-2">
-                      <span class="px-2.5 py-0.5 rounded-full bg-navy-950/80 text-gold-300 truncate">${p.category}</span>
-                      <span class="px-2 py-0.5 rounded-full bg-emerald-500/90 text-navy-950 font-bold shrink-0">${p.metrics}</span>
-                    </div>
-                    <div class="font-display font-bold text-base leading-snug drop-shadow">${p.title}</div>
-                  </div>
+          <a
+            href="#${p.caseStudyId}"
+            data-case-study-target="${p.caseStudyId}"
+            class="editorial-project-card group block ${p.spanClass} ${p.heightClass} rounded-[28px] bg-navy-950 border border-slate-200/80 shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <!-- Real Project Photography -->
+            <img
+              src="${imgSrc}"
+              alt="${p.title}"
+              class="editorial-card-img absolute inset-0 w-full h-full object-cover ${p.imgPosition || 'object-center'}"
+            />
+
+            <!-- Refined Editorial Scrim Overlay -->
+            <div class="editorial-card-overlay absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/35 to-navy-950/15 group-hover:from-navy-950/95 group-hover:via-navy-950/45"></div>
+
+            <!-- Card Content Layer -->
+            <div class="relative z-10 h-full flex flex-col justify-between ${padClass}">
+              <!-- Top Row: Project Index & Animated Arrow -->
+              <div class="flex items-center justify-between gap-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-navy-950/55 backdrop-blur-md border border-white/15">
+                  <span class="font-mono text-[11px] font-bold tracking-widest text-gold-300">${p.num}</span>
+                  ${p.featured ? `<span class="w-1 h-1 rounded-full bg-white/40"></span><span class="font-mono text-[10px] uppercase tracking-[0.2em] text-white/90">FEATURED</span>` : ''}
                 </div>
-              ` : `
-                <div class="h-44 rounded-2xl bg-gradient-to-br from-navy-950 via-navy-800 to-blue-900 p-4 mb-4 flex flex-col justify-between text-white">
-                  <div class="flex items-center justify-between text-[11px] font-mono gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-gold-300 truncate">${p.category}</span>
-                    <span class="text-emerald-400 shrink-0">${p.metrics}</span>
-                  </div>
-                  <div class="font-display font-bold text-base leading-snug">${p.title}</div>
-                </div>
-              `}
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">${isVi ? p.summaryVi : p.summaryEn}</p>
-            </div>
-            <div>
-              <div class="flex flex-wrap gap-1.5 mb-4">
-                ${p.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-100 text-slate-700">${t}</span>`).join('')}
+                <span class="editorial-arrow w-10 h-10 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white flex items-center justify-center text-base font-bold shrink-0">
+                  ↗
+                </span>
               </div>
-              <button type="button" data-proof-title="${p.title}" data-proof-metric="${p.metrics} • ${p.category}" data-proof-detail="${isVi ? p.summaryVi : p.summaryEn}" data-proof-img="${p.imgId || ''}" data-proof-video="${p.videoId || ''}" class="proof-trigger-btn w-full py-2.5 rounded-xl text-xs font-bold bg-blue-500 hover:bg-blue-600 text-white transition">
-                ${hasVid ? '▶ Xem Video & Chi tiết' : 'Details →'}
-              </button>
+
+              <!-- Bottom Row: Brand Name, Compact Category & Subtle Hover Cue -->
+              <div class="space-y-2">
+                <div class="editorial-explore-cue inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-blue-300">
+                  <span>${ctaLabel}</span>
+                  <span>→</span>
+                </div>
+                <h3 class="font-display font-extrabold ${titleSize} tracking-tight text-white leading-[1.08] drop-shadow-sm">
+                  ${p.title}
+                </h3>
+                <p class="font-mono text-[11px] sm:text-xs tracking-wide text-slate-200/90 leading-relaxed">
+                  ${p.category}
+                </p>
+              </div>
             </div>
-          </div>
+          </a>
         `;
       }).join('');
     }
@@ -1399,8 +2278,9 @@
       // photos only, tilted + overlapping, varied sizes; no captions, no
       // hover, no click — the motion comes from the scroll-scrub below.
       // left/top/rot = final resting spot (varied sizes, Eka-like overlap);
-      // fromX/fromY/fromO = clustered + faded entry state (rise from below,
-      // pulled toward the centre); exitX/exitY = drift + fade out at the end.
+      // fromX/fromY/fromO = tightly clustered at the centre + from below
+      // (up to ~540px travel) so the push-apart is clearly visible while the
+      // gallery fills the screen; exitX/exitY = drift + fade out at the end.
       const scatterSpots = [
         { left: '2%',  top: 10,  w: 300, rot: -6, fromX: 539,  fromY: 300, fromO: 0.35, exitX: -30, exitY: -30 },
         { left: '18%', top: 42,  w: 210, rot: 5,  fromX: 355,  fromY: 330, fromO: 0.40, exitX: 40,  exitY: -25 },
@@ -1443,18 +2323,17 @@
       // Eka gallery scrub (desktop only): photos start tightly clustered
       // at the centre + faded + from below, then PUSH APART a long way
       // (up to ~540px) and fade in as you scroll — the push spans half the
-      // scroll range so it is visible while the gallery fills the screen
-      // (the old 0.3 enter finished before the gallery was even visible,
-      // so the push was never seen); they stay fully clear while the
-      // gallery fills the screen, then drift slightly and fade out as the
-      // section leaves. Scrolling back up reverses everything. No pin, no
-      // hover, no click on the strip. The strip is widened to 1560px so the
-      // final spread is wide and airy like Eka's, not a dense central bunch.
+      // scroll range so it is visible while the gallery fills the screen;
+      // they stay fully clear while the gallery fills the screen, then
+      // drift slightly and fade out as the section leaves. Scrolling back
+      // up reverses everything. No pin, no hover, no click on the strip.
+      // The strip is widened to 1560px so the final spread is wide and
+      // airy like Eka's, not a dense central bunch.
       // Progress is driven from the strip's LIVE bounding rect on every
       // scroll frame — never from pre-measured trigger positions — so pin
       // spacers, font/image shifts or late layout can never shift the
-      // mapping (that staleness is what kept the photos faded in ?v=7/?v=8
-      // even though the timeline curve itself was verified correct).
+      // mapping (that staleness is what kept the photos faded in earlier
+      // builds even though the timeline curve itself was verified correct).
       if (typeof gsap !== 'undefined') {
         if (window.__galleryScrubRevert) window.__galleryScrubRevert();
         const galleryMm = gsap.matchMedia();
@@ -1591,7 +2470,7 @@
       mascot.style.width = `${btnRect.width}px`;
 
       document.querySelectorAll('#nav-links-wrap .nav-item').forEach(b => {
-        b.classList.remove('bg-blue-500', 'text-white', 'shadow');
+        b.classList.remove('bg-blue-500', 'text-white', 'shadow', 'text-slate-600', 'text-slate-300');
         b.classList.add(isLightNav ? 'text-slate-600' : 'text-slate-300');
       });
       btn.classList.add('bg-blue-500', 'text-white', 'shadow');
@@ -1618,7 +2497,6 @@
       const baseImg = document.getElementById('tan-base-source');
       const spiderImg = document.getElementById('tan-spider-source');
       const stage = document.getElementById('portrait-interactive-box');
-      const lockBtn = document.getElementById('toggle-spider-lock-btn');
       const modeLabel = document.getElementById('portrait-mode-label');
       if (!canvas || !baseImg || !spiderImg || !stage) return;
 
@@ -1637,47 +2515,48 @@
       let targetX = 198;
       let targetY = 165;
       let isHovering = false;
-      let autoDemo = true;
-      let revealStrength = 1.0;
+      let revealStrength = 0.0;
       let timeTick = 0;
 
-      function updatePointerFromEvent(clientX, clientY) {
+      function updatePointerFromEvent(clientX, clientY, snapTrail = false) {
         const rect = canvas.getBoundingClientRect();
         targetX = ((clientX - rect.left) / rect.width) * canvas.width;
         targetY = ((clientY - rect.top) / rect.height) * canvas.height;
+        if (snapTrail) {
+          for (let i = 0; i < maxTrail; i++) {
+            trail[i].x = targetX;
+            trail[i].y = targetY;
+          }
+        }
       }
 
       stage.addEventListener('mouseenter', (e) => {
         isHovering = true;
-        autoDemo = false;
-        updatePointerFromEvent(e.clientX, e.clientY);
+        updatePointerFromEvent(e.clientX, e.clientY, true);
         if (modeLabel) modeLabel.textContent = '🕷️ Đang quét mặt nạ Spider-Man theo chuột';
       });
 
       stage.addEventListener('mousemove', (e) => {
         isHovering = true;
-        autoDemo = false;
-        updatePointerFromEvent(e.clientX, e.clientY);
+        updatePointerFromEvent(e.clientX, e.clientY, false);
       });
 
       stage.addEventListener('mouseleave', () => {
         isHovering = false;
-        if (modeLabel && !autoDemo) modeLabel.textContent = '13/12/2002 • Cử nhân Digital Marketing (VLU)';
+        if (modeLabel) modeLabel.textContent = '13/12/2002 • Cử nhân Digital Marketing (VLU)';
       });
 
       stage.addEventListener('touchstart', (e) => {
         if (e.touches.length > 0) {
           isHovering = true;
-          autoDemo = false;
-          updatePointerFromEvent(e.touches[0].clientX, e.touches[0].clientY);
+          updatePointerFromEvent(e.touches[0].clientX, e.touches[0].clientY, true);
         }
       }, { passive: true });
 
       stage.addEventListener('touchmove', (e) => {
         if (e.touches.length > 0) {
           isHovering = true;
-          autoDemo = false;
-          updatePointerFromEvent(e.touches[0].clientX, e.touches[0].clientY);
+          updatePointerFromEvent(e.touches[0].clientX, e.touches[0].clientY, false);
         }
       }, { passive: true });
 
@@ -1685,33 +2564,16 @@
         isHovering = false;
       });
 
-      if (lockBtn) {
-        lockBtn.addEventListener('click', () => {
-          autoDemo = !autoDemo;
-          if (autoDemo) {
-            modeLabel.textContent = '🕷️ Đang chạy Demo loang màu Spider-Man';
-          } else {
-            modeLabel.textContent = '13/12/2002 • Cử nhân Digital Marketing (VLU)';
-          }
-        });
-      }
-
       function renderLoop() {
         timeTick += 0.035;
 
-        if (autoDemo && !isHovering) {
-          targetX = 198 + Math.sin(timeTick * 1.1) * 28;
-          targetY = 158 + Math.cos(timeTick * 0.85) * 26;
-        }
+        revealStrength += ((isHovering ? 1.0 : 0.0) - revealStrength) * 0.18;
 
-        const active = isHovering || autoDemo;
-        revealStrength += ((active ? 1.0 : 0.0) - revealStrength) * 0.14;
-
-        trail[0].x += (targetX - trail[0].x) * 0.28;
-        trail[0].y += (targetY - trail[0].y) * 0.28;
+        trail[0].x += (targetX - trail[0].x) * 0.34;
+        trail[0].y += (targetY - trail[0].y) * 0.34;
         for (let i = 1; i < maxTrail; i++) {
-          trail[i].x += (trail[i - 1].x - trail[i].x) * 0.32;
-          trail[i].y += (trail[i - 1].y - trail[i].y) * 0.32;
+          trail[i].x += (trail[i - 1].x - trail[i].x) * 0.36;
+          trail[i].y += (trail[i - 1].y - trail[i].y) * 0.36;
         }
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1723,17 +2585,19 @@
             offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
             offCtx.globalCompositeOperation = 'source-over';
 
+            // Solid opaque core (100% covers original photo) with tight organic liquid edge
+            const solidAlpha = Math.min(1, revealStrength * 2.5);
             for (let i = 0; i < maxTrail; i++) {
               const pt = trail[i];
-              const ox = Math.sin(timeTick * 2 + i) * 6;
-              const oy = Math.cos(timeTick * 2 - i) * 6;
-              const rOuter = (88 - i * 8) * revealStrength;
-              const rInner = rOuter * 0.38;
+              const ox = Math.sin(timeTick * 2.2 + i) * 5;
+              const oy = Math.cos(timeTick * 2.2 - i) * 5;
+              const rOuter = (100 - i * 8) * revealStrength;
+              const rInner = rOuter * 0.72;
               if (rOuter > 2) {
                 const grad = offCtx.createRadialGradient(pt.x + ox, pt.y + oy, rInner, pt.x + ox, pt.y + oy, rOuter);
-                const alphaPeak = Math.min(1, (1 - i * 0.11) * revealStrength);
-                grad.addColorStop(0, `rgba(255, 255, 255, ${alphaPeak})`);
-                grad.addColorStop(0.55, `rgba(255, 255, 255, ${alphaPeak * 0.65})`);
+                grad.addColorStop(0, `rgba(255, 255, 255, ${solidAlpha})`);
+                grad.addColorStop(0.76, `rgba(255, 255, 255, ${solidAlpha})`);
+                grad.addColorStop(0.92, `rgba(255, 255, 255, ${solidAlpha * 0.55})`);
                 grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
                 offCtx.fillStyle = grad;
                 offCtx.beginPath();
@@ -1763,6 +2627,379 @@
       requestAnimationFrame(renderLoop);
     }
 
+
+    // =========================================================================
+    // ANIMATED TOPOGRAPHIC CONTOUR FIELD ENGINE (3D Simplex Noise + Marching Squares)
+    // 1. Non-repeating organic elevation field with major/minor contour hierarchy
+    // 2. Continuous breathing motion via 3D noise(x, y, t)
+    // 3. Subtle spring-lerped mouse elevation warp (no distracting glow)
+    // 4. Seamless Dark (#030712) <-> Light (#F8FAFC) split synchronized to #light-zone
+    // =========================================================================
+    function initAnimatedTopographicField() {
+      const canvas = document.getElementById('topo-field-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Fast 3D Simplex Noise (Gustavson reference implementation, zero dependencies)
+      const F3 = 1.0 / 3.0;
+      const G3 = 1.0 / 6.0;
+      const grad3 = [
+        [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],
+        [1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],
+        [0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1]
+      ];
+      const perm = new Uint8Array(512);
+      const permMod12 = new Uint8Array(512);
+      const pSeed = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) pSeed[i] = i;
+      let seed = 1337;
+      for (let i = 255; i > 0; i--) {
+        seed = (seed * 16807) % 2147483647;
+        const j = seed % (i + 1);
+        const tmp = pSeed[i];
+        pSeed[i] = pSeed[j];
+        pSeed[j] = tmp;
+      }
+      for (let i = 0; i < 512; i++) {
+        perm[i] = pSeed[i & 255];
+        permMod12[i] = perm[i] % 12;
+      }
+
+      function simplex3(xin, yin, zin) {
+        let n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+        const s = (xin + yin + zin) * F3;
+        const i = Math.floor(xin + s);
+        const j = Math.floor(yin + s);
+        const k = Math.floor(zin + s);
+        const t = (i + j + k) * G3;
+        const X0 = i - t, Y0 = j - t, Z0 = k - t;
+        const x0 = xin - X0, y0 = yin - Y0, z0 = zin - Z0;
+
+        let i1, j1, k1, i2, j2, k2;
+        if (x0 >= y0) {
+          if (y0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=1; k2=0; }
+          else if (x0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=0; k2=1; }
+          else { i1=0; j1=0; k1=1; i2=1; j2=0; k2=1; }
+        } else {
+          if (y0 < z0) { i1=0; j1=0; k1=1; i2=0; j2=1; k2=1; }
+          else if (x0 < z0) { i1=0; j1=1; k1=0; i2=0; j2=1; k2=1; }
+          else { i1=0; j1=1; k1=0; i2=1; j2=1; k2=0; }
+        }
+
+        const x1 = x0 - i1 + G3, y1 = y0 - j1 + G3, z1 = z0 - k1 + G3;
+        const x2 = x0 - i2 + 2.0 * G3, y2 = y0 - j2 + 2.0 * G3, z2 = z0 - k2 + 2.0 * G3;
+        const x3 = x0 - 1.0 + 3.0 * G3, y3 = y0 - 1.0 + 3.0 * G3, z3 = z0 - 1.0 + 3.0 * G3;
+
+        const ii = i & 255, jj = j & 255, kk = k & 255;
+
+        let t0 = 0.6 - x0*x0 - y0*y0 - z0*z0;
+        if (t0 >= 0) {
+          const gi0 = permMod12[ii + perm[jj + perm[kk]]];
+          t0 *= t0;
+          n0 = t0 * t0 * (grad3[gi0][0]*x0 + grad3[gi0][1]*y0 + grad3[gi0][2]*z0);
+        }
+        let t1 = 0.6 - x1*x1 - y1*y1 - z1*z1;
+        if (t1 >= 0) {
+          const gi1 = permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]];
+          t1 *= t1;
+          n1 = t1 * t1 * (grad3[gi1][0]*x1 + grad3[gi1][1]*y1 + grad3[gi1][2]*z1);
+        }
+        let t2 = 0.6 - x2*x2 - y2*y2 - z2*z2;
+        if (t2 >= 0) {
+          const gi2 = permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]];
+          t2 *= t2;
+          n2 = t2 * t2 * (grad3[gi2][0]*x2 + grad3[gi2][1]*y2 + grad3[gi2][2]*z2);
+        }
+        let t3 = 0.6 - x3*x3 - y3*y3 - z3*z3;
+        if (t3 >= 0) {
+          const gi3 = permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]];
+          t3 *= t3;
+          n3 = t3 * t3 * (grad3[gi3][0]*x3 + grad3[gi3][1]*y3 + grad3[gi3][2]*z3);
+        }
+        return 32.0 * (n0 + n1 + n2 + n3);
+      }
+
+      // Marching Squares edge lookup table (edges: 0=top, 1=right, 2=bottom, 3=left)
+      const MS_TABLE = [
+        [],
+        [3, 2],
+        [2, 1],
+        [3, 1],
+        [0, 1],
+        [0, 3, 2, 1],
+        [0, 2],
+        [0, 3],
+        [0, 3],
+        [0, 2],
+        [0, 1, 3, 2],
+        [0, 1],
+        [3, 1],
+        [2, 1],
+        [3, 2],
+        []
+      ];
+
+      // Contour levels: alternating major (index % 3 === 0) and minor lines
+      const LEVELS = [-0.66, -0.52, -0.38, -0.24, -0.10, 0.04, 0.18, 0.32, 0.46, 0.60];
+
+      let width = 0, height = 0, dpr = 1;
+      let cols = 0, rows = 0, cellSize = 18;
+      let field = new Float32Array(0);
+
+      // Mouse influence state with smooth spring/lerp inertia
+      const mouse = {
+        targetX: -9999,
+        targetY: -9999,
+        x: -9999,
+        y: -9999,
+        vx: 0,
+        vy: 0,
+        energy: 0,
+        active: false
+      };
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cellSize = width < 768 ? 22 : 18;
+        cols = Math.ceil(width / cellSize) + 2;
+        rows = Math.ceil(height / cellSize) + 2;
+        field = new Float32Array(cols * rows);
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('mousemove', (e) => {
+        if (!mouse.active) {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+        }
+        mouse.targetX = e.clientX;
+        mouse.targetY = e.clientY;
+        mouse.active = true;
+        mouse.energy = Math.min(1.0, mouse.energy + 0.35);
+      }, { passive: true });
+      window.addEventListener('mouseleave', () => {
+        mouse.active = false;
+      }, { passive: true });
+
+      resize();
+
+      let time = 0;
+      const noiseScale = 0.0023;
+      const influenceRadius = 240;
+      const invTwoSigmaSq = 1 / (2 * (influenceRadius * 0.48) * (influenceRadius * 0.48));
+
+      function drawContours(majorSegs, minorSegs, strokeMinor, strokeMajor) {
+        // Minor contour lines (thin, subtle)
+        ctx.beginPath();
+        for (let i = 0; i < minorSegs.length; i += 4) {
+          ctx.moveTo(minorSegs[i], minorSegs[i + 1]);
+          ctx.lineTo(minorSegs[i + 2], minorSegs[i + 3]);
+        }
+        ctx.strokeStyle = strokeMinor;
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+
+        // Major contour lines (clearer, deeper hierarchy)
+        ctx.beginPath();
+        for (let i = 0; i < majorSegs.length; i += 4) {
+          ctx.moveTo(majorSegs[i], majorSegs[i + 1]);
+          ctx.lineTo(majorSegs[i + 2], majorSegs[i + 3]);
+        }
+        ctx.strokeStyle = strokeMajor;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      }
+
+      function renderFrame() {
+        if (!prefersReducedMotion) {
+          time += 0.0018;
+        }
+
+        // Smooth lerp cursor position + gentle elastic decay when pointer stops
+        if (mouse.active) {
+          const prevX = mouse.x;
+          const prevY = mouse.y;
+          mouse.x += (mouse.targetX - mouse.x) * 0.09;
+          mouse.y += (mouse.targetY - mouse.y) * 0.09;
+          mouse.vx = (mouse.x - prevX);
+          mouse.vy = (mouse.y - prevY);
+          const speed = Math.hypot(mouse.vx, mouse.vy);
+          const targetEnergy = Math.min(1.0, 0.42 + speed * 0.035);
+          mouse.energy += (targetEnergy - mouse.energy) * 0.08;
+        } else {
+          mouse.energy *= 0.94;
+        }
+
+        const scrollShiftY = (window.scrollY || 0) * 0.22;
+        const hasMouse = mouse.energy > 0.015;
+        const mStrength = 0.24 * mouse.energy;
+
+        // 1. Sample 3D Simplex Noise + Mouse Elevation Warp across grid
+        for (let r = 0; r < rows; r++) {
+          const py = r * cellSize;
+          const ny = (py + scrollShiftY) * noiseScale;
+          const rowOff = r * cols;
+          for (let c = 0; c < cols; c++) {
+            const px = c * cellSize;
+            const nx = px * noiseScale;
+
+            // Two-octave organic elevation field
+            let val = simplex3(nx, ny, time) * 0.78 + simplex3(nx * 2.15 + 17.3, ny * 2.15 - 9.1, time * 1.35) * 0.22;
+
+            // Subtle mouse elevation lift/warp with smooth Gaussian falloff
+            if (hasMouse) {
+              const dx = px - mouse.x;
+              const dy = py - mouse.y;
+              const distSq = dx * dx + dy * dy;
+              if (distSq < influenceRadius * influenceRadius) {
+                const falloff = Math.exp(-distSq * invTwoSigmaSq);
+                const dirBias = (dx * mouse.vx + dy * mouse.vy) * 0.0005;
+                val += (mStrength + dirBias) * falloff;
+              }
+            }
+            field[rowOff + c] = val;
+          }
+        }
+
+        // 2. Extract Marching Squares contour segments grouped into major & minor paths
+        const majorSegs = [];
+        const minorSegs = [];
+
+        for (let li = 0; li < LEVELS.length; li++) {
+          const lvl = LEVELS[li];
+          const targetArr = (li % 3 === 0) ? majorSegs : minorSegs;
+
+          for (let r = 0; r < rows - 1; r++) {
+            const y0 = r * cellSize;
+            const y1 = y0 + cellSize;
+            const rowOff = r * cols;
+            const nextOff = rowOff + cols;
+
+            for (let c = 0; c < cols - 1; c++) {
+              const vTL = field[rowOff + c];
+              const vTR = field[rowOff + c + 1];
+              const vBR = field[nextOff + c + 1];
+              const vBL = field[nextOff + c];
+
+              let state = 0;
+              if (vTL >= lvl) state |= 8;
+              if (vTR >= lvl) state |= 4;
+              if (vBR >= lvl) state |= 2;
+              if (vBL >= lvl) state |= 1;
+
+              const edges = MS_TABLE[state];
+              if (edges.length === 0) continue;
+
+              const x0 = c * cellSize;
+              const x1 = x0 + cellSize;
+
+              for (let e = 0; e < edges.length; e += 2) {
+                const eA = edges[e];
+                const eB = edges[e + 1];
+
+                let ax, ay, bx, by;
+                if (eA === 0) {
+                  const d = vTR - vTL;
+                  ax = x0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTL) / d : 0.5);
+                  ay = y0;
+                } else if (eA === 1) {
+                  const d = vBR - vTR;
+                  ax = x1;
+                  ay = y0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTR) / d : 0.5);
+                } else if (eA === 2) {
+                  const d = vBR - vBL;
+                  ax = x0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vBL) / d : 0.5);
+                  ay = y1;
+                } else {
+                  const d = vBL - vTL;
+                  ax = x0;
+                  ay = y0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTL) / d : 0.5);
+                }
+
+                if (eB === 0) {
+                  const d = vTR - vTL;
+                  bx = x0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTL) / d : 0.5);
+                  by = y0;
+                } else if (eB === 1) {
+                  const d = vBR - vTR;
+                  bx = x1;
+                  by = y0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTR) / d : 0.5);
+                } else if (eB === 2) {
+                  const d = vBR - vBL;
+                  bx = x0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vBL) / d : 0.5);
+                  by = y1;
+                } else {
+                  const d = vBL - vTL;
+                  bx = x0;
+                  by = y0 + cellSize * (Math.abs(d) > 1e-5 ? (lvl - vTL) / d : 0.5);
+                }
+
+                targetArr.push(ax, ay, bx, by);
+              }
+            }
+          }
+        }
+
+        // 3. Determine exact Dark / Light viewport split from #light-zone
+        const lightZone = document.getElementById('light-zone');
+        const splitY = lightZone ? Math.max(0, Math.min(height, Math.round(lightZone.getBoundingClientRect().top))) : height;
+
+        // Render Dark Mode Region (Top: About / Competencies / Dark sections)
+        if (splitY > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, width, splitY);
+          ctx.clip();
+          ctx.fillStyle = '#030712';
+          ctx.fillRect(0, 0, width, splitY);
+          drawContours(
+            majorSegs,
+            minorSegs,
+            'rgba(148, 163, 184, 0.065)',
+            'rgba(148, 163, 184, 0.16)'
+          );
+          ctx.restore();
+        }
+
+        // Render Light Mode Region (Bottom: Experience / Portfolio / Contact)
+        if (splitY < height) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, splitY, width, height - splitY);
+          ctx.clip();
+          ctx.fillStyle = '#F8FAFC';
+          ctx.fillRect(0, splitY, width, height - splitY);
+          drawContours(
+            majorSegs,
+            minorSegs,
+            'rgba(100, 116, 139, 0.075)',
+            'rgba(100, 116, 139, 0.165)'
+          );
+          ctx.restore();
+        }
+
+        if (!prefersReducedMotion) {
+          requestAnimationFrame(renderFrame);
+        }
+      }
+
+      if (prefersReducedMotion) {
+        renderFrame();
+        window.addEventListener('scroll', renderFrame, { passive: true });
+        window.addEventListener('resize', renderFrame, { passive: true });
+      } else {
+        requestAnimationFrame(renderFrame);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       renderKPIs();
       renderCompetencies();
@@ -1770,6 +3007,7 @@
       renderShowcase();
       renderEducation();
       renderComments();
+      initAnimatedTopographicField();
       initSpiderLiquidCanvas();
 
       // GSAP ScrollTrigger Animations
@@ -1859,18 +3097,22 @@
         btn.addEventListener('click', () => switchShowcaseTab(btn.getAttribute('data-tab')));
       });
 
-      const prevFn = () => {
-        portfolioData.carouselStart = (portfolioData.carouselStart - 1 + portfolioData.projects.length) % portfolioData.projects.length;
-        renderProjectsCarousel();
-      };
-      const nextFn = () => {
-        portfolioData.carouselStart = (portfolioData.carouselStart + 1) % portfolioData.projects.length;
-        renderProjectsCarousel();
-      };
-      document.getElementById('carousel-prev-btn').addEventListener('click', prevFn);
-      document.getElementById('carousel-next-btn').addEventListener('click', nextFn);
-      document.getElementById('carousel-prev-mobile').addEventListener('click', prevFn);
-      document.getElementById('carousel-next-mobile').addEventListener('click', nextFn);
+      // Smooth navigation from Selected Projects Editorial Gallery to exact Case Study
+      document.body.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-case-study-target]');
+        if (!card) return;
+        const targetId = card.getAttribute('data-case-study-target');
+        const targetEl = targetId ? document.getElementById(targetId) : null;
+        if (targetEl) {
+          e.preventDefault();
+          const yOffset = -96;
+          const y = targetEl.getBoundingClientRect().top + window.scrollY + yOffset;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+          targetEl.classList.remove('case-study-focus-pulse');
+          void targetEl.offsetWidth;
+          targetEl.classList.add('case-study-focus-pulse');
+        }
+      });
 
       document.body.addEventListener('click', (e) => {
         const trigger = e.target.closest('.proof-trigger-btn');
@@ -1889,8 +3131,8 @@
         openInspectModal(
           'Hồ sơ CV — Thân Duy Tân',
           'Cử nhân Digital Marketing (ĐH Văn Lang • 2020–2024 • Xếp loại Khá)',
-          '0967.517.521 • thanduytan78@gmail.com • P. Long Trường, TP. Thủ Đức • Ngày sinh: 13/12/2002. Chứng chỉ: The Fundamentals of Digital Marketing. Kinh nghiệm tại Bò Cạp Vàng & An Việt Retreat, Happy Ranch Trị An (@happyranchtrian — 1,2Tr views), Cảnh Quan Tự Nhiên, Harmony School of Music (Tối ưu Facebook Ads xuống 91,4K đ/tin nhắn), Công ty CP Megas, Trị An Adventure.',
-          'proof-img-bcv-reels',
+          '0967.517.521 • thanduytan78@gmail.com • P. Long Trường, TP. Thủ Đức • Ngày sinh: 13/12/2002. Chứng chỉ: The Fundamentals of Digital Marketing. Kinh nghiệm tại Bò Cạp Vàng & An Việt Retreat (Video thực địa & Key Visual), Happy Ranch Trị An (@happyranchtrian — 1,2Tr views), Cảnh Quan Tự Nhiên, Harmony School of Music (Tối ưu Facebook Ads xuống 91,4K đ/tin nhắn) và Trị An Adventure.',
+          'proof-img-tiktok-studio',
           ''
         );
       });
@@ -1950,7 +3192,11 @@
         document.getElementById('hero-role').textContent = document.getElementById('cust-role').value.trim();
         document.getElementById('contact-email-display').textContent = document.getElementById('cust-email').value.trim();
         document.getElementById('hero-email-pill').textContent = document.getElementById('cust-email').value.trim();
-        document.getElementById('hero-bio').textContent = document.getElementById('cust-bio').value.trim();
+        const bioLines = document.getElementById('cust-bio').value.trim().split(/\n\s*\n/).filter(Boolean);
+        document.getElementById('hero-bio').innerHTML = bioLines.map(line => {
+          const safe = line.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+          return `<p>${safe.replace(/^My focus:/i, '<strong class="text-white font-semibold">My focus:</strong>')}</p>`;
+        }).join('');
         custModal.classList.add('hidden');
         custModal.classList.remove('flex');
       });
