@@ -2506,6 +2506,16 @@ My focus: Creating content that connects brands with people.</textarea>
       offCanvas.height = 396;
       const offCtx = offCanvas.getContext('2d');
 
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = 396;
+      maskCanvas.height = 396;
+      const maskCtx = maskCanvas.getContext('2d');
+
+      const eraseCanvas = document.createElement('canvas');
+      eraseCanvas.width = 396;
+      eraseCanvas.height = 396;
+      const eraseCtx = eraseCanvas.getContext('2d');
+
       const trail = [];
       const maxTrail = 7;
       for (let i = 0; i < maxTrail; i++) {
@@ -2582,8 +2592,8 @@ My focus: Creating content that connects brands with people.</textarea>
           ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
 
           if (revealStrength > 0.01 && spiderImg.complete && spiderImg.naturalWidth > 0) {
-            offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
-            offCtx.globalCompositeOperation = 'source-over';
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            maskCtx.globalCompositeOperation = 'source-over';
 
             // Solid opaque core (100% covers original photo) with tight organic liquid edge
             const solidAlpha = Math.min(1, revealStrength * 2.5);
@@ -2594,18 +2604,52 @@ My focus: Creating content that connects brands with people.</textarea>
               const rOuter = (100 - i * 8) * revealStrength;
               const rInner = rOuter * 0.72;
               if (rOuter > 2) {
-                const grad = offCtx.createRadialGradient(pt.x + ox, pt.y + oy, rInner, pt.x + ox, pt.y + oy, rOuter);
+                const grad = maskCtx.createRadialGradient(pt.x + ox, pt.y + oy, rInner, pt.x + ox, pt.y + oy, rOuter);
                 grad.addColorStop(0, `rgba(255, 255, 255, ${solidAlpha})`);
                 grad.addColorStop(0.76, `rgba(255, 255, 255, ${solidAlpha})`);
                 grad.addColorStop(0.92, `rgba(255, 255, 255, ${solidAlpha * 0.55})`);
                 grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-                offCtx.fillStyle = grad;
-                offCtx.beginPath();
-                offCtx.arc(pt.x + ox, pt.y + oy, rOuter, 0, Math.PI * 2);
-                offCtx.fill();
+                maskCtx.fillStyle = grad;
+                maskCtx.beginPath();
+                maskCtx.arc(pt.x + ox, pt.y + oy, rOuter, 0, Math.PI * 2);
+                maskCtx.fill();
               }
             }
 
+            // Fade the base photo out inside a slightly wider elliptical blob
+            // so hair and ears do not peek around the narrower mask silhouette
+            // while the suit reveals.
+            eraseCtx.clearRect(0, 0, eraseCanvas.width, eraseCanvas.height);
+            eraseCtx.globalCompositeOperation = 'source-over';
+            for (let i = 0; i < maxTrail; i++) {
+              const pt = trail[i];
+              const ox = Math.sin(timeTick * 2.2 + i) * 5;
+              const oy = Math.cos(timeTick * 2.2 - i) * 5;
+              const rOuter = (100 - i * 8) * revealStrength;
+              if (rOuter > 2) {
+                eraseCtx.save();
+                eraseCtx.translate(pt.x + ox, pt.y + oy);
+                eraseCtx.scale(1.32, 1.18);
+                const eGrad = eraseCtx.createRadialGradient(0, 0, rOuter * 0.85, 0, 0, rOuter);
+                eGrad.addColorStop(0, `rgba(255, 255, 255, ${solidAlpha})`);
+                eGrad.addColorStop(0.88, `rgba(255, 255, 255, ${solidAlpha})`);
+                eGrad.addColorStop(0.96, `rgba(255, 255, 255, ${solidAlpha * 0.5})`);
+                eGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                eraseCtx.fillStyle = eGrad;
+                eraseCtx.beginPath();
+                eraseCtx.arc(0, 0, rOuter, 0, Math.PI * 2);
+                eraseCtx.fill();
+                eraseCtx.restore();
+              }
+            }
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.drawImage(eraseCanvas, 0, 0);
+            ctx.restore();
+
+            offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+            offCtx.globalCompositeOperation = 'source-over';
+            offCtx.drawImage(maskCanvas, 0, 0);
             offCtx.globalCompositeOperation = 'source-in';
             offCtx.drawImage(spiderImg, 0, 0, offCanvas.width, offCanvas.height);
             ctx.drawImage(offCanvas, 0, 0);
