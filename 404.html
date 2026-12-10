@@ -406,8 +406,9 @@
         <!-- Center Column: Interactive Liquid-Blob Spider-Man Reveal Canvas -->
         <div class="lg:col-span-4 flex flex-col items-center order-1 lg:order-2">
           <div id="portrait-interactive-box" class="portrait-hover-stage relative w-[min(340px,86vw)] h-[min(340px,86vw)] sm:w-[400px] sm:h-[400px] flex items-center justify-center select-none">
-            <img id="tan-base-source" src="assets/tan_cutout_base.png" alt="Thân Duy Tân Base" class="hidden" />
-            <img id="tan-spider-source" src="assets/tan_cutout_spider.png" alt="Thân Duy Tân Spider Suit" class="hidden" />
+            <img id="tan-base-source" src="assets/tan_cutout_base.png?v=16" alt="Thân Duy Tân Base" class="hidden" />
+            <img id="tan-spider-source" src="assets/tan_cutout_spider.png?v=16" alt="Thân Duy Tân Spider Suit" class="hidden" />
+            <img id="tan-fringe-source" src="assets/tan_head_fringe_mask.png?v=16" alt="" class="hidden" />
             <canvas id="spider-reveal-canvas" width="396" height="396" class="w-full h-full object-contain drop-shadow-[0_20px_50px_rgba(0,0,0,0.85)]" style="mask-image: linear-gradient(black 80%, transparent 100%); -webkit-mask-image: linear-gradient(black 80%, transparent 100%);"></canvas>
           </div>
 
@@ -2516,6 +2517,8 @@ My focus: Creating content that connects brands with people.</textarea>
       eraseCanvas.height = 396;
       const eraseCtx = eraseCanvas.getContext('2d');
 
+      const fringeImg = document.getElementById('tan-fringe-source');
+
       const trail = [];
       const maxTrail = 7;
       for (let i = 0; i < maxTrail; i++) {
@@ -2627,20 +2630,45 @@ My focus: Creating content that connects brands with people.</textarea>
               const oy = Math.cos(timeTick * 2.2 - i) * 5;
               const rOuter = (100 - i * 8) * revealStrength;
               if (rOuter > 2) {
-                eraseCtx.save();
-                eraseCtx.translate(pt.x + ox, pt.y + oy);
-                eraseCtx.scale(1.32, 1.18);
-                const eGrad = eraseCtx.createRadialGradient(0, 0, rOuter * 0.85, 0, 0, rOuter);
-                eGrad.addColorStop(0, `rgba(255, 255, 255, ${solidAlpha})`);
-                eGrad.addColorStop(0.88, `rgba(255, 255, 255, ${solidAlpha})`);
-                eGrad.addColorStop(0.96, `rgba(255, 255, 255, ${solidAlpha * 0.5})`);
-                eGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-                eraseCtx.fillStyle = eGrad;
-                eraseCtx.beginPath();
-                eraseCtx.arc(0, 0, rOuter, 0, Math.PI * 2);
-                eraseCtx.fill();
-                eraseCtx.restore();
+                // Wider above the cursor (covers hair/ears), blob-sized below
+                // it (so the shirt collar under the chin is never erased).
+                const halves = [
+                  { scaleY: 1.3, top: true },
+                  { scaleY: 1.0, top: false }
+                ];
+                for (const half of halves) {
+                  eraseCtx.save();
+                  eraseCtx.translate(pt.x + ox, pt.y + oy);
+                  eraseCtx.beginPath();
+                  if (half.top) {
+                    eraseCtx.rect(-rOuter * 1.5, -rOuter * 1.4, rOuter * 3, rOuter * 1.4);
+                  } else {
+                    eraseCtx.rect(-rOuter * 1.5, 0, rOuter * 3, rOuter * 1.1);
+                  }
+                  eraseCtx.clip();
+                  eraseCtx.scale(1.45, half.scaleY);
+                  const eGrad = eraseCtx.createRadialGradient(0, 0, rOuter * 0.85, 0, 0, rOuter);
+                  eGrad.addColorStop(0, `rgba(255, 255, 255, ${solidAlpha})`);
+                  eGrad.addColorStop(0.9, `rgba(255, 255, 255, ${solidAlpha})`);
+                  eGrad.addColorStop(0.97, `rgba(255, 255, 255, ${solidAlpha * 0.5})`);
+                  eGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                  eraseCtx.fillStyle = eGrad;
+                  eraseCtx.beginPath();
+                  eraseCtx.arc(0, 0, rOuter, 0, Math.PI * 2);
+                  eraseCtx.fill();
+                  eraseCtx.restore();
+                }
               }
+            }
+            // Only hair/ear fringe pixels may fade: intersect the erase blob
+            // with the precomputed fringe mask so no dark ring ever appears
+            // on the shirt or across the face.
+            if (fringeImg && fringeImg.complete && fringeImg.naturalWidth > 0) {
+              eraseCtx.globalCompositeOperation = 'destination-in';
+              eraseCtx.drawImage(fringeImg, 0, 0, 396, 396);
+              eraseCtx.globalCompositeOperation = 'source-over';
+            } else {
+              eraseCtx.clearRect(0, 0, eraseCanvas.width, eraseCanvas.height);
             }
             ctx.save();
             ctx.globalCompositeOperation = 'destination-out';
